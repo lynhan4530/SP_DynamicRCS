@@ -1,0 +1,61 @@
+Pattern,MatchMode,Category,NoseRcsM2,BroadsideRcsM2,PylonCavityFloorM2,IsStealthPod,Notes
+# Conformal / Faceted Stealth Pods
+usn_f-35_gun_pod,Exact,Stealth Gun Pod,0.015,0.06,0.01,true,F-35B/C faceted centerline GAU-22/A gun pod (low-RCS shaping)
+# External Drop Tanks (Cylindrical Aluminum/Composite + Pylon Cavity)
+fueltank,Contains,Drop Tank,0.35,1.25,0.20,false,Generic external drop tank
+_tank_,Contains,Drop Tank,0.35,1.25,0.20,false,Generic Workshop drop tank
+tank_,Contains,Drop Tank,0.35,1.25,0.20,false,Generic drop tank prefix
+# Targeting, Navigation, Recon & ECM Pods
+litening,Contains,Targeting Pod,0.18,0.55,0.16,false,AN/AAQ-28 Litening targeting pod
+sniper,Contains,Targeting Pod,0.16,0.50,0.15,false,AN/AAQ-33 Sniper ATP
+atflir,Contains,Targeting Pod,0.18,0.55,0.16,false,AN/ASQ-228 ATFLIR pod
+lantirn,Contains,Targeting Pod,0.22,0.65,0.18,false,LANTIRN navigation/targeting pod
+alq-,Contains,ECM Pod,0.25,0.80,0.20,false,External jamming pod (ALQ-99/131/184)
+ngj,Contains,ECM Pod,0.22,0.70,0.18,false,Next-Generation Jammer pod
+gunpod,Contains,Gun Pod,0.25,0.85,0.20,false,Conventional cylindrical external gun pod
+gun_pod,Contains,Gun Pod,0.25,0.85,0.20,false,Conventional external gun pod
+# Multi-Ejector / Triple-Ejector Racks
+_ter,Contains,TER Rack,0.20,0.60,0.18,false,Triple Ejector Rack (TER)
+_mer,Contains,MER Rack,0.30,0.90,0.25,false,Multiple Ejector Rack (MER)
+# Stealth Cruise Missiles (when carried EXTERNALLY on non-LO pylons/rails)
+jsm,Contains,External LO Cruise Missile,0.14,0.45,0.22,false,JSM airframe is LO but external wing-pylon cavity/hardware dominates
+agm-158,Contains,External LO Cruise Missile,0.16,0.55,0.24,false,LRASM/JASSM airframe is LO but external wing pylon dominates
+lrasm,Contains,External LO Cruise Missile,0.16,0.55,0.24,false,LRASM on external pylon
+jassm,Contains,External LO Cruise Missile,0.16,0.55,0.24,false,JASSM on external pylon
+scalp,Contains,External Cruise Missile,0.20,0.70,0.24,false,SCALP-EG / Storm Shadow
+kepd,Contains,External Cruise Missile,0.20,0.70,0.24,false,TAURUS KEPD-350
+# Air-to-Air Missiles (Wingtip / Wing Pylon)
+aim-9,Contains,IR AAM,0.06,0.22,0.10,false,Sidewinder SRAAM + LAU rail
+aim-132,Contains,IR AAM,0.06,0.22,0.10,false,ASRAAM + rail
+iris-t,Contains,IR AAM,0.06,0.22,0.10,false,IRIS-T + rail
+pl-10,Contains,IR AAM,0.06,0.22,0.10,false,PL-10 + rail
+r-73,Contains,IR AAM,0.07,0.25,0.10,false,R-73 / AA-11 + APU-73 rail
+aa-11,Contains,IR AAM,0.07,0.25,0.10,false,R-73 / AA-11 + rail
+aim-120,Contains,MRAAM,0.10,0.35,0.14,false,AMRAAM + pylon/rail
+aim-260,Contains,LRAAM,0.10,0.38,0.14,false,JATM + pylon/rail
+meteor,Contains,LRAAM,0.12,0.40,0.15,false,Meteor ramjet BVRAAM
+pl-15,Contains,LRAAM,0.11,0.38,0.14,false,PL-15 BVRAAM
+pl-17,Contains,VLRAAM,0.18,0.60,0.18,false,PL-17 very long-range AAM
+r-77,Contains,MRAAM,0.11,0.38,0.14,false,R-77 / AA-12 Adder
+aa-12,Contains,MRAAM,0.11,0.38,0.14,false,R-77 / AA-12 Adder
+r-37,Contains,VLRAAM,0.20,0.68,0.18,false,R-37M / AA-13
+aim-7,Contains,SARH MRAAM,0.12,0.42,0.15,false,AIM-7 Sparrow
+aim-54,Contains,Heavy LRAAM,0.24,0.80,0.22,false,AIM-54 Phoenix
+# Air-to-Surface Missiles & Guided Bombs
+agm-84,Contains,AShM,0.22,0.75,0.22,false,Harpoon / SLAM-ER
+agm-88,Contains,ARM,0.14,0.45,0.16,false,HARM / AARGM
+agm-65,Contains,Tactical AGM,0.14,0.42,0.15,false,Maverick AGM
+gbu-31,Contains,2000lb JDAM,0.24,0.80,0.24,false,2000 lb JDAM + BRU pylon
+gbu-32,Contains,1000lb JDAM,0.18,0.60,0.20,false,1000 lb JDAM + BRU pylon
+gbu-38,Contains,500lb JDAM,0.14,0.45,0.16,false,500 lb JDAM + pylon
+gbu-39,Contains,SDB,0.08,0.26,0.12,false,Small Diameter Bomb (single/quad)
+gbu-53,Contains,SDB-II,0.08,0.26,0.12,false,StormBreaker SDB-II
+gbu-12,Contains,500lb LGB,0.14,0.45,0.16,false,500 lb Paveway II
+gbu-10,Contains,2000lb LGB,0.24,0.80,0.24,false,2000 lb Paveway II
+mk-82,Contains,500lb Bomb,0.14,0.42,0.16,false,Mk 82 500 lb iron bomb
+mk-83,Contains,1000lb Bomb,0.18,0.58,0.20,false,Mk 83 1000 lb iron bomb
+mk-84,Contains,2000lb Bomb,0.24,0.78,0.24,false,Mk 84 2000 lb iron bomb
+yj-12,Contains,Heavy AShM,0.32,1.10,0.26,false,YJ-12 supersonic AShM
+yj-83,Contains,AShM,0.22,0.75,0.22,false,YJ-83K/KH AShM
+kh-31,Contains,Supersonic AGM,0.22,0.75,0.22,false,Kh-31A/P
+kh-59,Contains,Heavy AGM,0.26,0.88,0.24,false,Kh-59M

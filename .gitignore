@@ -1,0 +1,19 @@
+# .NET / C# build outputs
+bin/
+obj/
+dist/
+*.tmp
+*.log
+
+# Python caches
+__pycache__/
+*.pyc
+
+# IDE / OS
+.vs/
+.vscode/
+*.user
+Thumbs.db
+
+# Decompiled game/mod scratch files (keep scratch/Decompiler/ tool)
+scratch/*.cs

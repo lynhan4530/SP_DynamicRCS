@@ -1,0 +1,7 @@
+[Language_en]
+Name=Cooperative Engagement Capability (CEC)
+Description=Brings a real-world 3-Tier Cooperative Engagement Capability (CEC / PAAMS / Fort / PLA) & 10x10 Datalink Matrix to Sea Power: Launch-on-Remote (OTH & EMCON), Forward Pass & Own-Ship Terminal SARH LOR, mid-flight handoff, contextual Attack Hover telemetry, Ctrl+F10 diagnostic overlay, and full Vanilla + ExtendedGuidance bridge support. Requires Keel.
+
+[Compatibility]
+;Supports Sea Power 0.8.7 and 0.9.x+.
+GreaterThanEqualToVersion=0.8.7

@@ -1,0 +1,56 @@
+# Changelog — Sea Power Dynamic RCS (`SP_DynamicRCS`)
+
+## [0.1.4] - 2026-11-28 (Diagnostics Painter/Aspect Readout & EG Sine-Curve Parity)
+
+### Improved
+- **F10 Diagnostics Telemetry (`UnitRcsProfile`, `DynamicRcsOverlay`, `RadarEchoAndAspectPatches`, `FireControlAspectPatches`, `EgBridge`)**:
+  - Added zero-GC `LastObserverUnit` and `LastHitWasRear` tracking across vanilla search/FCR radar checks and `ExtendedGuidance` sweeps.
+  - Updated `Ctrl+Shift+F10` overlay to show **which unit painted the aircraft**, **Nose vs. Tail** aspect indicator, and **sweep age in seconds** (`X.Xs ago`) so slow-sweeping radars (e.g., E-2D `6 RPM`) are immediately distinguishable from fresh ship/fighter hits.
+- **ExtendedGuidance Curve Parity (`DynamicRcsManager.GetDynamicBoundsForEg`)**: Aligned `profile.LastFinalRcs` with ExtendedGuidance's exact `Kernel.Evaluate` sine-aspect equation (`RcsMin + (RcsMax - RcsMin) * sqrt(1 - cos^2(az))`) so telemetry matches live EG radar/seeker calculations identically.
+
+## [0.1.3] - 2026-11-28 (Stealth Bay Quick-Close & Overlay Fixes)
+
+### Changed
+- **Stealth Weapon Bay Quick-Close Delay (`DynamicRcsManager`, `DynamicRcsConfig`)**: Added `StealthBayDoorCloseDelaySeconds` (default `3.0s`) overriding vanilla Sea Power's hardcoded `30s` `WeaponSystemRecord.MoveToRestPositionTime` on internal bays of stealth aircraft, so bay doors close promptly (~6–7s total open cycle) after weapon release instead of staying wide open for 30+ seconds.
+- **Test Case 1 (`DynamicRCS-TC01-Stealth-vs-BeastMode.ini`)**: Switched Blue `F-35C` units from `WeaponStatus=Free` to `Hold` so Beast-Mode external stores remain mounted for baseline inspection before manually firing.
+
+### Fixed
+- **Overlay `51s` Hold Formatting Bug (`DynamicRcsOverlay`)**: Fixed custom format typo (`:0.1` printing literal `1` after `5`) and added `UnitRcsProfile.LastBayPhysicallyOpen` so physically open doors display `(doors open, ...)` and post-close hold displays `({holdRemaining:0.0}s hold, ...)`.
+- **Non-Stacking Bay Bloom Hold (`DynamicRcsManager.EvaluateBayDoorBloom`)**: Extracted shared helper between `EvaluateDynamicRcs` and `GetDynamicBoundsForEg` and stamped `LastBayOpenTime` on the closed-to-open transition (plus weapon launch) so the `5.0s` minimum hold no longer resets on every sweep while doors are closing.
+
+## [0.1.2] - 2026-11-28 (ExtendedGuidance Telemetry & Aspect Parity)
+
+### Fixed
+- **Live Telemetry Under `ExtendedGuidance`**: Updated `DynamicRcsManager.GetDynamicBoundsForEg` so `ExtendedGuidance` search/seeker radar sweeps populate `LastEvalTime`, `LastAzimuthDeg`, `LastBankOrElevDeg`, `LastBayOpen`, `LastBayHoldRemaining`, `LastFinalRcs`, and `LastEvalSource` (`"EG Radar/Seeker"`), instead of leaving the F10 overlay at `"Awaiting first radar sweep"`.
+- **Aspect & Shielding Parity in `EgBridge`**: Added rear-quarter exhaust aspect (`TailAspectMultiplier`) and dorsal bay-bloom shielding (`upDot < -0.5f`) to `GetDynamicBoundsForEg` to match the vanilla `EvaluateDynamicRcs` physics model.
+- **Bridge Hit Counter & Diagnostics**: Added `EgBridge.MakeEchoHits` and one-shot error reporting in `EgBridge.MakeEchoPostfix<TEcho>`, displayed in the F10 overlay.
+
+## [0.1.1] - 2026-11-28 (Hotfix)
+
+### Fixed
+- **Lifecycle Harmony Ambiguity**: Split `LifecycleAndStoresPatches` into individual patch classes with explicit parameter signatures so `ObjectBaseLoader.LoadWeaponSystems` overloads no longer trigger `AmbiguousMatchException`.
+- **`ExtendedGuidance` Seeker Bridge**: Replaced `DynamicMethod` Harmony postfix with a closed-generic `MakeEchoPostfix<TEcho>` using `TypedReference.SetValueDirect` so HarmonyX patches `ExtendedGuidance.Runtime.MakeEcho` cleanly without throwing.
+- **Large Aircraft / Bomber / AWACS Heuristic**: Restricted the `4th-gen` baked-RCS normalization clamp (`[4, 16] m²`) to non-large tactical fighters (`<= 80 m²`), preserving real-world RCS on heavy bombers, AEW&C, MPA, tankers, and transports (e.g., `wp_tu-95rt` stays `232.7 / 300 m²`).
+- **F10 Overlay Polish & Recompute**: Replaced unsupported `<code>` IMGUI tags, adjusted the `X` close button away from the scrollbar, surfaced accurate `EgBridge` hook/error status, and refreshed baselines immediately on `Force Recompute` or baseline toggle changes.
+
+## [0.1.0] - 2026-11-27 (Phase 1: Aircraft & Helicopters)
+
+### Added
+- Standalone BepInEx 5 + Anchor Chain dual-entry plugin (`DynamicRcsMod.dll`, GUID `com.dynamicrcs.seapower`).
+- **Curated & Data-Driven RCS Tables** (`data/rcs_tables/aircraft_clean_baselines.csv`, `data/rcs_tables/store_rcs_profiles.csv`, `RcsTables.cs`):
+  - Clean airframe nose/broadside baselines for 5th-gen stealth, 4.5-gen reduced-RCS, 4th-gen fighters, and legacy aircraft, with automatic fallback for unindexed Workshop aircraft.
+  - Store/pylon profiles for drop tanks, targeting/ECM/gun pods, MER/TER racks, external stealth cruise missiles (`JSM`, `AGM-158`), AAMs, and guided/iron bombs, plus `[Measured]`/`[General]` area fallback (eliminating Sea Power's `100.0 m²` `"Medium"` missing-RCS default).
+  - Stealth conformal pod flag (`IsStealthPod`) for `usn_f-35_gun_pod` so it does not trigger non-LO pylon cavity penalties.
+- **Event-Driven Deterministic Store & Pylon Tracking** (`LifecycleAndStoresPatches.cs`, `DynamicRcsManager.cs`):
+  - Tracks attached `Type=Container` items via `LoadWeaponContainer` keyed by `ConditionalWeakTable<WeaponSystem, ...>`.
+  - Recomputes remaining mounted external weapons, pods/racks, fuel tanks, and visible external pylons (`obp._objectsDictionary` / `_subModelsToHide`, excluding internal `bru-61a` bay racks) on init, launch, fuel tank discard, and save-game load (`LoadAmmoCountFromFile`), cleaning up on unit destruction.
+- **Zero-GC 3D Aspect & Internal Bay-Door Bloom** (`RadarEchoAndAspectPatches.cs`):
+  - `[ThreadStatic]` `RadarEvalContext` around 15-param `RadarCalculator.createRadarEcho` isolates radar calls from Visual/IR sensors and preserves submerged submarine raised-mast sea-state RCS and `Chaff`/`Noisemaker`.
+  - Aircraft/helicopter 3D aspect blends horizontal azimuth, smooth wing-planform roll/elevation glint above `25°`, and rear-quarter exhaust multiplier.
+  - Native internal bay door bloom (`SystemState` / `EngageState`) with configurable minimum hold window (`5.0s`) so opening stealth bays cannot slip invisibly between search radar sweeps.
+- **Fire Control Radar (FCR) & Multifunction Launch Aspect Realism** (`FireControlAspectPatches.cs`):
+  - Scopes `SensorSystemRadar.GetRangeInternal` and `WeaponSystem.CheckTargetIsDetectableByRadar` with true 3D `SensorPosition` and enables aspect-aware RCS on both 5-param `GetFCRDetectionRange` (`RadarType.Targeting`) and multifunction/AESA radar range checks (`ignoreAspect: false`).
+- **Cross-Mod Interop & F10 Diagnostics** (`EgBridge.cs`, `DynamicRcsOverlay.cs`, `DynamicRcsConfig.cs`):
+  - Non-mutating `_sensorData` design with `Priority.Last` additive band-factor extraction preserves *Pacific 2027* `BandRcsPatch` low-band stealth scaling and vanilla `ActiveRadarSeeker._sizeGate`.
+  - Lazy zero-dependency reflection bridge for *ExtendedGuidance* `Runtime.MakeEcho`.
+  - `Ctrl+Shift+F10` / F10 Developer Menu (`DM`) live diagnostic window with per-unit store/pylon/bay/aspect breakdown and live BepInEx feature toggles.

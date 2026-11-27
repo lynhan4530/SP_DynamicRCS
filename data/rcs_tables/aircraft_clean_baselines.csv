@@ -1,0 +1,52 @@
+Pattern,MatchMode,CleanNoseRcsM2,CleanBroadsideRcsM2,IsStealthAirframe,TailMultiplier,EmptyPylonPairRcsM2,Notes
+# 5th-Gen & VLO Stealth Aircraft
+b-2,Contains,0.0005,0.003,true,1.15,0.0,Flying-wing stealth bomber (shielded dorsal exhaust)
+b-21,Contains,0.0003,0.002,true,1.1,0.0,Next-gen stealth bomber
+f-22,Contains,0.0003,0.005,true,1.45,0.35,F-22A Raptor with 2D thrust-vectoring exhaust shielding
+f-35,Contains,0.001,0.015,true,1.75,0.35,F-35A/B/C Lightning II clean internal baseline
+f35,Contains,0.001,0.015,true,1.75,0.35,Variant naming without hyphen (e.g. rok_f35a)
+j-20,Contains,0.0014,0.02,true,1.75,0.35,J-20A Mighty Dragon stealth fighter
+j-35,Contains,0.0012,0.016,true,1.75,0.35,J-35 carrier stealth fighter
+j-50,Contains,0.0005,0.006,true,1.3,0.0,6th-gen tailless stealth fighter
+j36,Contains,0.0006,0.008,true,1.3,0.0,6th-gen tailless tri-engine stealth aircraft
+su-57,Contains,0.004,0.05,true,2.2,0.4,Su-57 Felon clean baseline
+# 4.5-Gen Reduced-RCS Fighters
+ea-18g,Contains,0.75,3.5,false,1.8,0.35,EA-18G Growler clean airframe
+ef2000,Contains,0.5,3.0,false,1.8,0.35,Eurofighter Typhoon clean airframe
+f-16cm,Contains,0.8,3.2,false,1.8,0.3,Have Glass V treated F-16CM clean airframe
+f-16v,Contains,0.8,3.2,false,1.8,0.3,F-16V Viper clean airframe
+f-2a,Contains,1.0,4.0,false,1.8,0.3,F-2A Viper Zero clean airframe
+fa-18e,Contains,0.7,3.2,false,1.8,0.35,Super Hornet clean airframe (cant inlets + RAM)
+fa-18f,Contains,0.75,3.5,false,1.8,0.35,Super Hornet two-seat clean airframe
+j-10c,Contains,0.65,3.0,false,1.8,0.3,J-10C DSI intake reduced-RCS airframe
+j10c,Contains,0.65,3.0,false,1.8,0.3,J-10C variant naming
+rafale,Contains,0.55,2.8,false,1.8,0.35,Dassault Rafale clean airframe
+# 4th-Gen Fighters & Attackers (Normalized from Vanilla Baked-In Combat RCS)
+f-14,Contains,4.0,15.0,false,1.8,0.45,F-14 Tomcat clean airframe
+f-15,Contains,3.5,12.0,false,1.8,0.4,F-15 Eagle / Strike Eagle clean airframe
+f15,Contains,3.5,12.0,false,1.8,0.4,F-15 variant naming (e.g. rok_f15k)
+f-16,Contains,1.5,5.0,false,1.8,0.3,F-16 Fighting Falcon clean airframe
+fa-18,Contains,1.8,6.5,false,1.8,0.35,Legacy Hornet clean airframe
+idf,Contains,1.2,4.5,false,1.8,0.3,F-CK-1 Ching-Kuo clean airframe
+j-10,Contains,1.4,5.0,false,1.8,0.3,J-10A clean airframe
+j-11,Contains,3.5,12.0,false,1.8,0.4,J-11 Flanker clean airframe
+j-15,Contains,3.8,13.0,false,1.8,0.4,J-15 Flying Shark clean airframe
+j-16,Contains,3.8,13.0,false,1.8,0.4,J-16 clean airframe
+j16,Contains,3.8,13.0,false,1.8,0.4,J-16 variant naming
+m2k,Contains,1.8,6.0,false,1.8,0.3,Mirage 2000 clean airframe
+mig-29,Contains,2.2,8.0,false,1.8,0.35,MiG-29 Fulcrum clean airframe
+mig-31,Contains,5.0,16.0,false,1.8,0.45,MiG-31 Foxhound clean airframe
+mirage,Contains,1.8,6.0,false,1.8,0.3,Mirage 2000 clean airframe
+su-27,Contains,3.5,12.0,false,1.8,0.4,Su-27 Flanker clean airframe
+su-30,Contains,3.8,13.0,false,1.8,0.4,Su-30 Flanker clean airframe
+su-33,Contains,3.8,13.0,false,1.8,0.4,Su-33 Flanker-D clean airframe
+su-35,Contains,2.5,9.5,false,1.8,0.4,Su-35S reduced-signature Flanker clean airframe
+# Legacy Cold War & Attack Aircraft
+a-6,Contains,4.0,12.0,false,1.6,0.4,A-6 Intruder clean airframe
+a-7,Contains,2.5,8.0,false,1.6,0.35,A-7 Corsair II clean airframe
+av-8,Contains,1.8,5.5,false,1.6,0.3,AV-8B Harrier II clean airframe
+f-4,Contains,4.5,14.0,false,1.7,0.4,F-4 Phantom II clean airframe
+mig-21,Contains,1.5,5.0,false,1.6,0.25,MiG-21 Fishbed clean airframe
+mig-23,Contains,2.5,8.5,false,1.6,0.3,MiG-23 Flogger clean airframe
+su-24,Contains,4.0,13.0,false,1.7,0.4,Su-24 Fencer clean airframe
+su-25,Contains,3.0,9.5,false,1.6,0.35,Su-25 Frogfoot clean airframe
