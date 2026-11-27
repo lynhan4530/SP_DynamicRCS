@@ -15,6 +15,7 @@ namespace DynamicRcsMod
         public static ConfigEntry<bool> EnableMod { get; private set; }
         public static ConfigEntry<bool> EnableExternalStoresRcs { get; private set; }
         public static ConfigEntry<bool> EnablePylonFloorRcs { get; private set; }
+        public static ConfigEntry<bool> F35WingtipSidewinderStealthException { get; private set; }
         public static ConfigEntry<bool> EnableBayDoorBloom { get; private set; }
         public static ConfigEntry<float> BayDoorMinBloomSeconds { get; private set; }
         public static ConfigEntry<float> BayDoorBloomRcsM2 { get; private set; }
@@ -60,6 +61,12 @@ namespace DynamicRcsMod
                 "EnablePylonFloorRcs",
                 true,
                 "Retain residual corner-reflector RCS on empty visible external pylons/rails after weapons are expended.");
+
+            F35WingtipSidewinderStealthException = _config.Bind(
+                "Stores",
+                "F35WingtipSidewinderStealthException",
+                true,
+                "Gameplay compromise: treat F-35B and F-35C loadouts carrying ONLY external wingtip Sidewinders (AIM-9) with no other external weapons, pods, or inner/mid pylons as fully clean stealth.");
 
             EnableBayDoorBloom = _config.Bind(
                 "StealthBays",

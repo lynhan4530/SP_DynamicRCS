@@ -1,5 +1,13 @@
 # Changelog — Sea Power Dynamic RCS (`SP_DynamicRCS`)
 
+## [0.1.5] - 2026-11-28 (F-35B/C Sidewinder-Only Stealth Compromise)
+
+### Added
+- **F-35B/C Wingtip Sidewinder Stealth Exception (`DynamicRcsManager`, `DynamicRcsConfig`, `UnitRcsProfile`, `DynamicRcsOverlay`)**:
+  - Added `F35WingtipSidewinderStealthException` (default `true`, also live-toggleable in `Ctrl+Shift+F10`): treats `F-35B` and `F-35C` loadouts carrying only external wingtip Sidewinders (`AIM-9*`) with no other non-stealth external weapons, pods/racks, or inner/mid wing pylons as clean stealth (`0 m²` store/pylon penalty).
+  - Protected via `HadNonExemptExternalAtSpawn` and `HasNonWingtipPylonsVisible` so Beast-Mode jets never falsely revert to stealth after expending bombs or anti-ship missiles.
+- Updated TC-01 documentation row for `F-35C #4` (`Default` wingtip AIM-9X loadout).
+
 ## [0.1.4] - 2026-11-28 (Diagnostics Painter/Aspect Readout & EG Sine-Curve Parity)
 
 ### Improved

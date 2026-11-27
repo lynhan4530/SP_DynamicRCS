@@ -36,6 +36,8 @@ namespace DynamicRcsMod.Core
         public int MountedExternalContainerCount;
         public int InternalWeaponCount;
         public bool HadExternalLoadAtSpawn;
+        public bool HadNonExemptExternalAtSpawn;
+        public bool SidewinderStealthExceptionActive;
         public int InitialExternalStationCount;
 
         // Flat array for zero-GC bay-door state polling

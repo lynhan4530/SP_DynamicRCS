@@ -149,6 +149,7 @@ namespace DynamicRcsMod.Core
             int externalWeaponCount = 0;
             int externalContainerCount = 0;
             int nonStealthExternalCount = 0;
+            bool hasNonExemptStore = false;
 
             List<WeaponSystem> weaponSystems = obp._weaponSystems;
             if (weaponSystems != null)
@@ -218,6 +219,8 @@ namespace DynamicRcsMod.Core
                                 externalWeaponCount++;
                                 if (!entry.IsStealthPod)
                                     nonStealthExternalCount++;
+                                if (!IsSidewinderWeapon(entry))
+                                    hasNonExemptStore = true;
 
                                 profile.DiagnosticStoreLines.Add(
                                     $"[Ext Wpn] {entry.IniName} ({entry.Category}): nose={entry.NoseRcs:0.###}, broad={entry.BroadsideRcs:0.###}");
@@ -235,7 +238,10 @@ namespace DynamicRcsMod.Core
                                 mountedExternalStores.Add(rec.Store);
                                 externalContainerCount++;
                                 if (!rec.Store.IsStealthPod)
+                                {
                                     nonStealthExternalCount++;
+                                    hasNonExemptStore = true;
+                                }
 
                                 profile.DiagnosticStoreLines.Add(
                                     $"[Ext Pod/Rack] {rec.Store.IniName} ({rec.Store.Category}): nose={rec.Store.NoseRcs:0.###}, broad={rec.Store.BroadsideRcs:0.###}");
@@ -257,6 +263,8 @@ namespace DynamicRcsMod.Core
                                 externalWeaponCount++;
                                 if (!entry.IsStealthPod)
                                     nonStealthExternalCount++;
+                                if (!IsSidewinderWeapon(entry))
+                                    hasNonExemptStore = true;
                             }
 
                             profile.DiagnosticStoreLines.Add(
@@ -271,63 +279,92 @@ namespace DynamicRcsMod.Core
             profile.MountedExternalWeaponCount = externalWeaponCount;
             profile.MountedExternalContainerCount = externalContainerCount;
 
-            if (nonStealthExternalCount > 0)
-            {
-                profile.HadExternalLoadAtSpawn = true;
-                if (nonStealthExternalCount > profile.InitialExternalStationCount)
-                    profile.InitialExternalStationCount = nonStealthExternalCount;
-            }
+            if (hasNonExemptStore)
+                profile.HadNonExemptExternalAtSpawn = true;
 
-            // Compute sub-linear external store sum + dihedral cavity scattering
-            float extNoseSum = 0f;
-            float extBroadSum = 0f;
-            float mountedPylonFloorNose = 0f;
-            float mountedPylonFloorBroad = 0f;
+            bool sidewinderOnlyExempt =
+                DynamicRcsConfig.F35WingtipSidewinderStealthException?.Value != false &&
+                IsF35BOrC(profile.IniName) &&
+                !hasNonExemptStore &&
+                !profile.HadNonExemptExternalAtSpawn &&
+                !HasNonWingtipPylonsVisible(unit);
 
-            // Sort descending by BroadsideRcs without LINQ so largest stores carry 1.0x weight
-            for (int a = 0; a < mountedExternalStores.Count - 1; a++)
+            profile.SidewinderStealthExceptionActive = sidewinderOnlyExempt;
+
+            if (sidewinderOnlyExempt)
             {
-                for (int b = a + 1; b < mountedExternalStores.Count; b++)
+                profile.DiagnosticStoreLines.Clear();
+                if (externalWeaponCount > 0)
                 {
-                    if (mountedExternalStores[b].BroadsideRcs > mountedExternalStores[a].BroadsideRcs)
+                    profile.DiagnosticStoreLines.Add(
+                        $"[Ext Wpn - Stealth Exempt] AIM-9 x{externalWeaponCount} (F-35B/C Sidewinder compromise: 0 m²)");
+                }
+                profile.VisibleExternalPylonCount = 0;
+                profile.ExternalStoresNoseRcs = 0f;
+                profile.ExternalStoresBroadsideRcs = 0f;
+                profile.EmptyPylonFloorNoseRcs = 0f;
+                profile.EmptyPylonFloorBroadsideRcs = 0f;
+            }
+            else
+            {
+                if (nonStealthExternalCount > 0)
+                {
+                    profile.HadExternalLoadAtSpawn = true;
+                    if (nonStealthExternalCount > profile.InitialExternalStationCount)
+                        profile.InitialExternalStationCount = nonStealthExternalCount;
+                }
+
+                // Compute sub-linear external store sum + dihedral cavity scattering
+                float extNoseSum = 0f;
+                float extBroadSum = 0f;
+                float mountedPylonFloorNose = 0f;
+                float mountedPylonFloorBroad = 0f;
+
+                // Sort descending by BroadsideRcs without LINQ so largest stores carry 1.0x weight
+                for (int a = 0; a < mountedExternalStores.Count - 1; a++)
+                {
+                    for (int b = a + 1; b < mountedExternalStores.Count; b++)
                     {
-                        StoreRcsEntry tmp = mountedExternalStores[a];
-                        mountedExternalStores[a] = mountedExternalStores[b];
-                        mountedExternalStores[b] = tmp;
+                        if (mountedExternalStores[b].BroadsideRcs > mountedExternalStores[a].BroadsideRcs)
+                        {
+                            StoreRcsEntry tmp = mountedExternalStores[a];
+                            mountedExternalStores[a] = mountedExternalStores[b];
+                            mountedExternalStores[b] = tmp;
+                        }
                     }
                 }
-            }
 
-            for (int i = 0; i < mountedExternalStores.Count; i++)
-            {
-                StoreRcsEntry st = mountedExternalStores[i];
-                float packing = i < 2 ? 1.0f : (i < 4 ? 0.85f : 0.72f);
-                extNoseSum += st.NoseRcs * packing;
-                extBroadSum += st.BroadsideRcs * packing;
-
-                if (!st.IsStealthPod)
+                for (int i = 0; i < mountedExternalStores.Count; i++)
                 {
-                    mountedPylonFloorNose += st.PylonCavityFloor * 0.45f * packing;
-                    mountedPylonFloorBroad += st.PylonCavityFloor * 0.90f * packing;
+                    StoreRcsEntry st = mountedExternalStores[i];
+                    float packing = i < 2 ? 1.0f : (i < 4 ? 0.85f : 0.72f);
+                    extNoseSum += st.NoseRcs * packing;
+                    extBroadSum += st.BroadsideRcs * packing;
+
+                    if (!st.IsStealthPod)
+                    {
+                        mountedPylonFloorNose += st.PylonCavityFloor * 0.45f * packing;
+                        mountedPylonFloorBroad += st.PylonCavityFloor * 0.90f * packing;
+                    }
                 }
+
+                int visiblePylons = CountVisibleExternalPylons(unit, profile);
+                profile.VisibleExternalPylonCount = visiblePylons;
+
+                float emptyFloorBroad = 0f;
+                float emptyFloorNose = 0f;
+                if (visiblePylons > 0 && profile.EmptyPylonPairRcs > 0f)
+                {
+                    int pairCount = Mathf.Max(1, (visiblePylons + 1) / 2);
+                    emptyFloorBroad = pairCount * profile.EmptyPylonPairRcs;
+                    emptyFloorNose = emptyFloorBroad * 0.35f;
+                }
+
+                profile.ExternalStoresNoseRcs = extNoseSum + mountedPylonFloorNose;
+                profile.ExternalStoresBroadsideRcs = extBroadSum + mountedPylonFloorBroad;
+                profile.EmptyPylonFloorNoseRcs = emptyFloorNose;
+                profile.EmptyPylonFloorBroadsideRcs = emptyFloorBroad;
             }
-
-            int visiblePylons = CountVisibleExternalPylons(unit, profile);
-            profile.VisibleExternalPylonCount = visiblePylons;
-
-            float emptyFloorBroad = 0f;
-            float emptyFloorNose = 0f;
-            if (visiblePylons > 0 && profile.EmptyPylonPairRcs > 0f)
-            {
-                int pairCount = Mathf.Max(1, (visiblePylons + 1) / 2);
-                emptyFloorBroad = pairCount * profile.EmptyPylonPairRcs;
-                emptyFloorNose = emptyFloorBroad * 0.35f;
-            }
-
-            profile.ExternalStoresNoseRcs = extNoseSum + mountedPylonFloorNose;
-            profile.ExternalStoresBroadsideRcs = extBroadSum + mountedPylonFloorBroad;
-            profile.EmptyPylonFloorNoseRcs = emptyFloorNose;
-            profile.EmptyPylonFloorBroadsideRcs = emptyFloorBroad;
 
             if (DynamicRcsConfig.DebugLogging?.Value == true)
             {
@@ -336,7 +373,7 @@ namespace DynamicRcsMod.Core
                     $"Clean=[{profile.CleanNoseRcs:0.####}, {profile.CleanBroadsideRcs:0.####}], " +
                     $"Ext=[{profile.ExternalStoresNoseRcs:0.###}, {profile.ExternalStoresBroadsideRcs:0.###}], " +
                     $"PylonFloor=[{profile.EmptyPylonFloorNoseRcs:0.###}, {profile.EmptyPylonFloorBroadsideRcs:0.###}], " +
-                    $"Bays={profile.InternalBaySystems.Length}, ExtWpn={externalWeaponCount}, ExtPod={externalContainerCount}, Pylons={visiblePylons}");
+                    $"Bays={profile.InternalBaySystems.Length}, ExtWpn={externalWeaponCount}, ExtPod={externalContainerCount}, Pylons={profile.VisibleExternalPylonCount}, Aim9Exempt={sidewinderOnlyExempt}");
             }
         }
 
@@ -485,6 +522,60 @@ namespace DynamicRcsMod.Core
                    lower.Contains("rail_outer") ||
                    lower == "pyl_l" ||
                    lower == "pyl_r";
+        }
+
+        private static bool IsF35BOrC(string iniName)
+        {
+            if (string.IsNullOrEmpty(iniName))
+                return false;
+
+            string lower = iniName.ToLowerInvariant();
+            return lower.Contains("f-35b") ||
+                   lower.Contains("f-35c") ||
+                   lower.Contains("f35b") ||
+                   lower.Contains("f35c");
+        }
+
+        private static bool IsSidewinderWeapon(StoreRcsEntry entry)
+        {
+            if (string.IsNullOrEmpty(entry.IniName))
+                return false;
+
+            string lower = entry.IniName.ToLowerInvariant();
+            return lower.Contains("aim-9") ||
+                   lower.Contains("aim9") ||
+                   lower.Contains("sidewinder");
+        }
+
+        private static bool HasNonWingtipPylonsVisible(ObjectBase unit)
+        {
+            ObjectBaseParameters obp = unit?._obp;
+            if (obp?._objectsDictionary == null || obp._objectsDictionary.Count == 0)
+                return false;
+
+            foreach (KeyValuePair<string, GameObject> kv in obp._objectsDictionary)
+            {
+                string key = kv.Key;
+                if (string.IsNullOrEmpty(key) || !IsExternalPylonSubmodelName(key))
+                    continue;
+
+                GameObject go = kv.Value;
+                if (go == null || !go.activeSelf || (obp._subModelsToHide != null && obp._subModelsToHide.Contains(go)))
+                    continue;
+
+                string lower = key.ToLowerInvariant();
+                if (lower == "pyl_l" ||
+                    lower == "pyl_r" ||
+                    lower == "outer_wing_pylon_left" ||
+                    lower == "outer_wing_pylon_right")
+                {
+                    continue;
+                }
+
+                return true;
+            }
+
+            return false;
         }
 
         public static void NotifyWeaponLaunched(WeaponSystem ws)

@@ -259,7 +259,10 @@ namespace DynamicRcsMod.UI
                     GUILayout.Label($"<b>Loadout:</b> {p.LoadoutVariant}  |  <b>Class:</b> {stealthTag} ({baselineSource})");
                     GUILayout.Label($"<b>Vanilla INI RCS:</b> Min={p.VanillaMinRcs:0.####} m²  |  Max={p.VanillaMaxRcs:0.####} m²");
                     GUILayout.Label($"<b>Clean Baseline:</b> Nose={p.CleanNoseRcs:0.####} m²  |  Broad={p.CleanBroadsideRcs:0.####} m²  |  Tail×{p.TailAspectMultiplier:0.##}");
-                    GUILayout.Label($"<b>External Stores ({p.MountedExternalWeaponCount} wpn, {p.MountedExternalContainerCount} pod/rack):</b> Nose={p.ExternalStoresNoseRcs:0.###} m²  |  Broad={p.ExternalStoresBroadsideRcs:0.###} m²");
+                    string extTag = (p.SidewinderStealthExceptionActive && p.MountedExternalWeaponCount > 0)
+                        ? " <color=lime>(F-35B/C Sidewinder Stealth Compromise active)</color>"
+                        : string.Empty;
+                    GUILayout.Label($"<b>External Stores ({p.MountedExternalWeaponCount} wpn, {p.MountedExternalContainerCount} pod/rack):</b> Nose={p.ExternalStoresNoseRcs:0.###} m²  |  Broad={p.ExternalStoresBroadsideRcs:0.###} m²{extTag}");
                     GUILayout.Label($"<b>Visible Pylons ({p.VisibleExternalPylonCount}):</b> Empty Floor Nose={p.EmptyPylonFloorNoseRcs:0.###} m²  |  Broad={p.EmptyPylonFloorBroadsideRcs:0.###} m²");
 
                     string bayStatus;
@@ -389,6 +392,12 @@ namespace DynamicRcsMod.UI
             }
             changed |= DrawToggle(DynamicRcsConfig.EnableExternalStoresRcs, "External Stores RCS");
             changed |= DrawToggle(DynamicRcsConfig.EnablePylonFloorRcs, "Residual Empty Pylon Floor");
+            bool sidewinderChanged = DrawToggle(DynamicRcsConfig.F35WingtipSidewinderStealthException, "F-35B/C Sidewinder-Only Stealth Compromise");
+            if (sidewinderChanged)
+            {
+                DynamicRcsManager.RecomputeAllProfiles();
+                changed = true;
+            }
             changed |= DrawToggle(DynamicRcsConfig.EnableBayDoorBloom, "Internal Bay-Door Bloom (5s min)");
             changed |= DrawToggle(DynamicRcsConfig.Enable3DAspectAndBankGlint, "3D Wing-Bank Glint & Tail Exhaust");
             changed |= DrawToggle(DynamicRcsConfig.EnableFcrAspectRealism, "FCR & AESA Launch Aspect Realism");
