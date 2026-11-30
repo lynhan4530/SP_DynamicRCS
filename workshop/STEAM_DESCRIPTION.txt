@@ -1,0 +1,48 @@
+[h1]Sea Power: Dynamic RCS (v0.1.5)[/h1]
+[b]Real-time Radar Cross Section (RCS) physics for Sea Power — with zero .ini file overrides.[/b]
+
+In vanilla [i]Sea Power[/i], every aircraft's RCS is frozen at spawn time from static `.ini` values. An F-35C in full "Beast Mode" carrying external wing pylons and four anti-ship missiles remains just as invisible to radar as a clean stealth jet, internal weapon bays stay stealthy even when doors swing open, 4th-gen fighters never lose signature when flying clean, banking wings never glint, and Fire Control Radars bypass aspect altogether.
+
+[b]Sea Power: Dynamic RCS[/b] fixes these realism gaps dynamically at runtime across Vanilla and Workshop aircraft and weapons without modifying a single `.ini` file.
+
+[h2]Key Features (Phase 1: Aircraft & Helicopters)[/h2]
+[list]
+[*][b]External Stores & "Beast Mode" Scattering:[/b] External missiles, guided/iron bombs, drop tanks, targeting/ECM/gun pods, and MER/TER racks dynamically increase nose and broadside RCS. Signatures update live as weapons launch, drop tanks are jettisoned, or missions are saved and reloaded.
+[*][b]Fixes Vanilla's 100 m² Missing-RCS Bug:[/b] Vanilla Sea Power defaults any drop tank, pod, or rack missing a `[SensorData] RCS` entry to `100.0 m²` ("Medium" — frigate-sized). Dynamic RCS resolves stores via curated profiles and `[Measured]`/`[General]` dimensions, while recognizing conformal stealth pods (such as `usn_f-35_gun_pod`) without boxy pylon penalties.
+[*][b]Empty Pylon Corner-Reflector Floor:[/b] Dropping external bombs or missiles does not magically restore clean stealth — empty non-jettisonable wing pylons and ejector racks retain a realistic residual radar floor. Clean stealth loadouts that hide external pylons (`SubmodelsToHide`) pay zero pylon penalty, and internal bay racks (`BRU-61A`) are properly excluded.
+[*][b]F-35B/C Wingtip Sidewinder Stealth Option:[/b] Enabled by default (live-toggleable in-game): treats F-35B and F-35C loadouts carrying [i]only[/i] external wingtip `AIM-9` Sidewinders (with no other external stores or inner/mid pylons) as clean stealth.
+[*][b]Curated Clean Airframe Baselines:[/b] Normalizes 4th-gen fighters (F-14, F-15, F-16, F/A-18, Su-27/30/33/35, MiG-29/31, Typhoon, Rafale, J-10/11/15/16, etc.) so clean airframes drop RCS instead of keeping baked-in combat signatures, while preserving full real-world RCS on heavy bombers, AEW&C, and maritime patrol aircraft (e.g., Tu-95, E-2D). Tables are customizable in `rcs_tables/`.
+[*][b]Internal Weapon Bay-Door Bloom & Quick-Close:[/b] Supports both hardpoint bays and side missile launcher bays across 5th-gen jets (F-35, F-22, J-20, Su-57). Opening bay doors triggers a resonant cavity RCS spike (`+0.50 m²` default, shielded when viewed steeply from above) with a `5.0s` minimum hold window so slow-sweeping search radars cannot miss the launch window, plus a `3.0s` stealth bay quick-close override (replacing vanilla's `30s` rest delay).
+[*][b]3D Wing-Bank Glint & Rear Exhaust Aspect:[/b] Banking or pitching past `25°` smoothly glints wing-planform RCS toward broadside, and tail-on radar hits add unshielded jet exhaust cavity returns (`1.8×` default, tuned per airframe).
+[*][b]Fire Control Radar (FCR) & AESA Aspect Realism:[/b] Fixes `Targeting` FCRs and multifunction/AESA launch checks so they respect true 3D target aspect instead of cheating with broadside `_maxRCS`.
+[*][b]Strict Isolation & Zero-GC Performance:[/b] Zero heap allocations in the radar sweep hot loop. Surface ships, submerged submarine periscopes/masts, chaff/decoys, and optical Visual/IR spotting remain completely isolated and untouched.
+[/list]
+
+[h2]In-Game Controls & Configuration[/h2]
+[list]
+[*][b]Live Diagnostics & Toggles:[/b] Press [b]Ctrl+Shift+F10[/b] (or open the [b]F10[/b] Developer Menu and click [b]Dynamic RCS[/b]) to inspect live per-unit RCS breakdowns (`Clean Baseline`, `External Stores`, `Empty Pylon Floor`, `Weapon Bays`, `Azimuth/Bank`, `Nose/Tail`, painting radar unit, and `Final Echo RCS`) and toggle features live.
+[*][b]Config File:[/b] Settings are saved in `BepInEx\config\com.dynamicrcs.seapower.cfg`.
+[*][b]Custom Tables:[/b] Aircraft baselines and store profiles can be tuned in `rcs_tables\aircraft_clean_baselines.csv` and `rcs_tables\store_rcs_profiles.csv`.
+[/list]
+
+[h2]Requirements & Installation[/h2]
+[list]
+[*][b]Required Workshop Item:[/b] [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3835527459]R.A.T.S. Keel (Workshop ID: 3835527459)[/url].
+[*][b]Setup:[/b] Subscribe to [b]R.A.T.S. Keel[/b] and run `KeelSetup.exe` once from Keel's Workshop folder if not already set up.
+[*][b]Load & Verify:[/b] Enable [b]R.A.T.S. Keel[/b] and [b]Sea Power Dynamic RCS[/b] in the Sea Power Mod Manager, then restart the game (press [b]Ctrl+Shift+K[/b] in-game to verify Keel load status).
+[*]Does [i]not[/i] require Anchor Chain or any unit pack.
+[/list]
+
+[h2]Compatibility (Optional Mods)[/h2]
+[list]
+[*][b]Vanilla & Workshop Aircraft/Weapons:[/b] Works automatically out of the box with zero `.ini` overrides.
+[*][b]ExtendedGuidance (3784474738):[/b] Supported via a built-in runtime reflection bridge that feeds dynamic RCS bounds directly to worker-thread missile seekers.
+[*][b]Pacific 2027 - Dynamic Campaign (3820272150):[/b] Supported seamlessly — non-mutating sensor data preserves `BandRcsPatch` low-band stealth scaling while keeping external stores detectable.
+[*][b]CecMod:[/b] Fully compatible.
+[/list]
+
+[h2]Planned Roadmap (Phase 2)[/h2]
+[list]
+[*]Missile rocket-motor burn plume RCS (`IsMotorBurning`).
+[*]Surface vessel topside battle-damage RCS degradation for stealth warships.
+[/list]

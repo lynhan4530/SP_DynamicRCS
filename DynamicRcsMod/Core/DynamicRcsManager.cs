@@ -127,8 +127,8 @@ namespace DynamicRcsMod.Core
                     IniName = obp._objectIniName ?? string.Empty,
                     DisplayName = unit.FullIDData(),
                     LoadoutVariant = obp._loadoutVariant ?? "Default",
-                    VanillaMinRcs = Mathf.Max(0.0001f, sd._minRCS),
-                    VanillaMaxRcs = Mathf.Max(0.0001f, sd._maxRCS)
+                    VanillaMinRcs = Mathf.Max(1e-6f, sd._minRCS),
+                    VanillaMaxRcs = Mathf.Max(1e-6f, sd._maxRCS)
                 };
 
                 Profiles[unit.UniqueID] = profile;
@@ -385,12 +385,13 @@ namespace DynamicRcsMod.Core
             if (DynamicRcsConfig.EnableCuratedCleanBaselines?.Value != false &&
                 RcsTables.TryResolveAircraftBaseline(profile.IniName, out AircraftBaselineRule rule))
             {
-                profile.CleanNoseRcs = rule.CleanNoseRcs;
-                profile.CleanBroadsideRcs = rule.CleanBroadsideRcs;
+                bool preserveStealthIni = rule.IsStealthAirframe && vanillaMax <= 0.05f;
+                profile.CleanNoseRcs = preserveStealthIni ? vanillaMin : rule.CleanNoseRcs;
+                profile.CleanBroadsideRcs = preserveStealthIni ? vanillaMax : rule.CleanBroadsideRcs;
                 profile.IsStealthAirframe = rule.IsStealthAirframe;
                 profile.TailAspectMultiplier = rule.TailMultiplier;
                 profile.EmptyPylonPairRcs = rule.EmptyPylonPairRcs;
-                profile.UsedCuratedBaseline = true;
+                profile.UsedCuratedBaseline = !preserveStealthIni;
                 return;
             }
 
@@ -692,7 +693,7 @@ namespace DynamicRcsMod.Core
             float bayBloom = EvaluateBayDoorBloom(profile, upDot, out bool bayActiveNow, out float holdRemaining);
 
             // Apply low-band multiplier ONLY to the clean stealth airframe so non-LO stores/bays aren't warped
-            float finalRcs = Mathf.Max(0.0001f, clean3D * bandFactor + extBase + bayBloom);
+            float finalRcs = Mathf.Max(1e-6f, clean3D * bandFactor + extBase + bayBloom);
 
             profile.LastEvalTime = GameTime.missionElapsedTime;
             profile.LastObserverUnit = observerUnit;
@@ -782,12 +783,12 @@ namespace DynamicRcsMod.Core
                 broadTotal *= 1f + 0.25f * tWing;
             }
 
-            rcsMin = Math.Max(0.0001, noseTotal);
+            rcsMin = Math.Max(1e-6, noseTotal);
             rcsMax = Math.Max(rcsMin, broadTotal);
 
             // Match ExtendedGuidance Kernel.Evaluate exact sine-aspect blend
             double egSinAz = Math.Sqrt(Math.Max(0.0, 1.0 - (double)absFwd * absFwd));
-            float estFinal = (float)Math.Max(0.0001, rcsMin + (rcsMax - rcsMin) * egSinAz);
+            float estFinal = (float)Math.Max(1e-6, rcsMin + (rcsMax - rcsMin) * egSinAz);
 
             profile.LastEvalTime = GameTime.missionElapsedTime;
             profile.LastObserverUnit = observerUnit;

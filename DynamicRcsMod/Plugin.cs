@@ -16,7 +16,7 @@ namespace DynamicRcsMod
     {
         public const string PluginGuid = "com.dynamicrcs.seapower";
         public const string PluginName = "Sea Power Dynamic RCS";
-        public const string PluginVersion = "0.1.5";
+        public const string PluginVersion = "0.1.6";
 
         internal static ManualLogSource Log;
 

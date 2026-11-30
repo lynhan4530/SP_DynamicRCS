@@ -1,5 +1,13 @@
 # Changelog — Sea Power Dynamic RCS (`SP_DynamicRCS`)
 
+## [0.1.6] - 2026-12-01 (Preserve Clean Stealth INI Baselines)
+
+### Fixed
+- **Clean Stealth INI Baseline Preservation (`DynamicRcsManager.InitializeBaseline`, `DynamicRcsOverlay`)**:
+  - Stealth aircraft whose INI `[SensorData] RCS` already defines a clean stealth baseline (`<= 0.05 m²`, such as *Pacific 2027*'s `F-35C` `0.00012 / 0.00024 m²`, `F-35B`, `J-35`, `J-36`, `J-50`, and `B-2`) now preserve their exact INI `Min`/`Max` baseline when flying clean instead of being inflated by [aircraft_clean_baselines.csv](file:///G:/Project/SP_DynamicRCS/data/rcs_tables/aircraft_clean_baselines.csv) (`47 nm` Type 055 detection vs `F-35C` stays `47 nm` instead of jumping to `80 nm`).
+  - Lowered internal safety RCS floor from `0.0001` to `1e-6 m²` so ultra-low-RCS stealth INIs (`J-36`, `J-50`) are not clamped upward.
+  - Non-stealth 4th/4.5-gen tactical fighters continue using curated clean baselines to strip baked-in combat loads.
+
 ## [0.1.5] - 2026-11-28 (F-35B/C Sidewinder-Only Stealth Compromise)
 
 ### Added
