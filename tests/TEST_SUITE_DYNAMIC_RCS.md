@@ -74,6 +74,32 @@ All 5 test missions are saved in [tests/missions/](file:///G:/Project/SP_Dynamic
 **Units:** `Ticonderoga` + `E-2D` + clean `F-35C` vs. `Slava` + `E-2D` + Beast-Mode `F-35C`.
 
 ### Steps & Pass Criteria
-1. **Ship Isolation:** Selecting `Ticonderoga` shows `Selected unit ... is Vessel (Phase 1 covers Aircraft/Helicopters)` — ships never falsely inflate RCS when painted by high-altitude `E-2D` (`30,000 ft`) look-down radar.
+1. **Ship Isolation & Horizontal Aspect:** Selecting `Ticonderoga` shows `SURFACE VESSEL RCS & DAMAGE TELEMETRY` with `Horizontal Aspect` locked to the XZ plane (high-altitude `E-2D` look-down never inflates bow-on ship RCS).
 2. **ExtendedGuidance Bridge:** Confirm `ExtendedGuidance Bridge: ACTIVE (Hooked, X hits)` increments continuously during radar sweeps with zero errors in `BepInEx/LogOutput.log`.
 3. **Visual / IR & F10 Cleanliness:** Confirm `HARMONY PATCH ERRORS` banner never appears, and when using *Pacific 2027* campaign mode, `Band×` scales only the clean stealth airframe while external JSMs on the enemy `F-35C` stay fully detectable.
+
+---
+
+## TC-06: Missile Motor Plumes (Rocket vs. Stealth Turbojet Cruise)
+**Mission:** `DynamicRCS TC-06: Missile Motor Plumes` (`DynamicRCS-TC06-Missile-Plumes.ini`)  
+**Units:** `Ticonderoga` + `F-35C` (`Strike`) + `F/A-18E` (`Antiship`) vs. `Slava` (`RadarsActive=True`, `WeaponStatus=Free`).
+
+### Steps & Pass Criteria
+1. Open `Ctrl+Shift+F10` and switch Quick-Pick to **`Missiles`**.
+2. Watch `Slava` fire `SA-N-6` / `P-500` rocket-boosted missiles, and order `F/A-18E` / `F-35C` to fire `AGM-84` / `JSM` / `AIM-120`:
+   - Solid-rocket / ramjet missiles (`SA-N-6`, `P-500`, `AIM-120`) show red **`BOOSTING (Plume ×...)`** during initial boost, transition to orange **`SUSTAINER`** (if applicable), and drop to green **`COASTING / UNPLUMED (Plume ×1.00)`** after burnout.
+   - Air-launched turbojet cruise missiles (`JSM`, `AGM-84`) stay **`COASTING / UNPLUMED (Plume ×1.00)`** throughout cruise.
+   - Toggle `Missile Rocket Motor Plume RCS` off/on live to confirm `Final Echo RCS` drops back to airframe-only and restores immediately.
+
+---
+
+## TC-07: Stealth Ships, Bow-Ratio Fix & Battle Damage / Fire Degradation
+**Mission:** `DynamicRCS TC-07: Stealth Ships & Battle Damage` (`DynamicRCS-TC07-Ships-Aspect-Damage.ini`)  
+**Units:** `Ticonderoga` + `E-2D` (`25,000 ft`) + `F/A-18E` (`Antiship`) vs. `Type 055` (`ReducedLO`) and `Slava` (`Conventional`).
+
+### Steps & Pass Criteria
+1. Select `Type 055` in `Ctrl+Shift+F10` (or Quick-Pick → **`Ships`**):
+   - Confirm **`(2:1 Workshop fix)`** corrects the missing Workshop `FrontalArea/SideArea` `0.5×` default to a realistic `0.15×` bow ratio (`Bow` vs `Broad`).
+   - Confirm `E-2D` at `25,000 ft` looking down at `Type 055` bow-on still reads `Bow` horizontal aspect (no look-down inflation), and `Final Echo RCS` spikes sharply when `Type 055` turns `90°` beam-on.
+2. Strike `Type 055` and `Slava` with `F/A-18E` Harpoons:
+   - As `Hull Integrity` drops below `100%` and `Fires` ignite, watch `Damage/Fire Degradation` climb on `Type 055` (up to `~2.8×`) while `Slava` (`Conventional`) increases only modestly (up to `~1.35×`).

@@ -1,0 +1,75 @@
+Pattern,MatchMode,PropulsionClass,BoostPlumeMult,SustainerPlumeMult,MaxBoostSeconds,Notes
+# Subsonic Stealth Turbojet Cruise Missiles (brief surface-launch booster flash only; zero plume in cruise)
+agm-158,Contains,StealthTurbojetCruise,1.8,1.0,5.0,AGM-158 JASSM/LRASM stealth cruise missile
+lrasm,Contains,StealthTurbojetCruise,1.8,1.0,5.0,LRASM stealth anti-ship missile
+jassm,Contains,StealthTurbojetCruise,1.8,1.0,5.0,JASSM stealth cruise missile
+jsm,Contains,StealthTurbojetCruise,1.8,1.0,5.0,Joint Strike Missile (JSM)
+rgm-184,Contains,StealthTurbojetCruise,1.8,1.0,5.0,RGM-184 NSM stealth anti-ship missile
+nsm,Contains,StealthTurbojetCruise,1.8,1.0,5.0,Naval Strike Missile
+scalp,Contains,StealthTurbojetCruise,1.8,1.0,5.0,SCALP-EG / Storm Shadow
+storm_shadow,Contains,StealthTurbojetCruise,1.8,1.0,5.0,Storm Shadow cruise missile
+kepd,Contains,StealthTurbojetCruise,1.8,1.0,5.0,TAURUS KEPD-350
+yj-18c,Contains,StealthTurbojetCruise,1.8,1.0,5.0,YJ-18C stealth cruise variant
+# Conventional Subsonic Turbojet Cruise Missiles (surface booster flash only; turbojet cruise unplumed)
+rgm-84,Contains,TurbojetCruise,2.2,1.0,6.0,RGM-84 Harpoon (surface/sub solid booster then turbojet)
+agm-84,Contains,TurbojetCruise,2.2,1.0,6.0,AGM-84 Harpoon / SLAM-ER
+ugm-84,Contains,TurbojetCruise,2.2,1.0,6.0,UGM-84 Sub-Harpoon
+rgm-109,Contains,TurbojetCruise,2.2,1.0,6.0,RGM-109 Tomahawk
+ugm-109,Contains,TurbojetCruise,2.2,1.0,6.0,UGM-109 Tomahawk
+bgm-109,Contains,TurbojetCruise,2.2,1.0,6.0,BGM-109 Tomahawk
+agm-86,Contains,TurbojetCruise,2.2,1.0,6.0,AGM-86 ALCM
+3m14,Contains,TurbojetCruise,2.2,1.0,6.0,3M14 Kalibr subsonic cruise
+cj-10,Contains,TurbojetCruise,2.2,1.0,6.0,CJ-10 / KD-20 cruise missile
+yj-83,Contains,TurbojetCruise,2.2,1.0,6.0,YJ-83 subsonic AShM
+yj-62,Contains,TurbojetCruise,2.2,1.0,6.0,YJ-62 subsonic AShM
+kh-35,Contains,TurbojetCruise,2.2,1.0,6.0,Kh-35 / 3M24 Uran
+3m24,Contains,TurbojetCruise,2.2,1.0,6.0,3M24 Uran AShM
+otomat,Contains,TurbojetCruise,2.2,1.0,6.0,Otomat / Teseo AShM
+mm-38,Contains,TurbojetCruise,2.2,1.0,6.0,MM-38 Exocet
+am-39,Contains,TurbojetCruise,2.2,1.0,6.0,AM-39 Exocet
+sm-39,Contains,TurbojetCruise,2.2,1.0,6.0,SM-39 Exocet
+mm-40,Contains,TurbojetCruise,2.2,1.0,6.0,MM-40 Exocet
+exocet,Contains,TurbojetCruise,2.2,1.0,6.0,Exocet family
+penguin,Contains,TurbojetCruise,2.2,1.0,6.0,Penguin / AGM-119
+agm-119,Contains,TurbojetCruise,2.2,1.0,6.0,AGM-119 Penguin
+asm-1,Contains,TurbojetCruise,2.2,1.0,6.0,Type 80 ASM-1
+asm-2,Contains,TurbojetCruise,2.2,1.0,6.0,Type 93 ASM-2
+type_12,Contains,TurbojetCruise,2.2,1.0,6.0,Type 12 SSM
+ssm-700,Contains,TurbojetCruise,2.2,1.0,6.0,SSM-700K Haeseong
+ssm-750,Contains,TurbojetCruise,2.2,1.0,6.0,SSM-750K
+# Dual-Pulse & Ramjet Long-Range Missiles (strong boost + sustained ramjet/second-pulse plume)
+meteor,Contains,DualPulseOrRamjet,3.0,1.8,0,Meteor throttleable ducted-rocket BVRAAM
+pl-15,Contains,DualPulseOrRamjet,3.0,1.8,0,PL-15 dual-pulse BVRAAM
+pl-17,Contains,DualPulseOrRamjet,3.2,1.9,0,PL-17 dual-pulse VLRAAM
+r-77m,Contains,DualPulseOrRamjet,3.0,1.8,0,R-77M dual-pulse AAM
+r-77-pd,Contains,DualPulseOrRamjet,3.0,1.8,0,R-77-PD ramjet AAM
+aim-260,Contains,DualPulseOrRamjet,3.0,1.8,0,AIM-260 JATM
+yj-12,Contains,DualPulseOrRamjet,3.1,1.9,0,YJ-12 integral ramjet supersonic AShM
+yj-18,Contains,DualPulseOrRamjet,3.0,1.8,0,YJ-18 supersonic terminal AShM
+3m54,Contains,DualPulseOrRamjet,3.0,1.8,0,3M54 Kalibr supersonic terminal
+3m55,Contains,DualPulseOrRamjet,3.1,1.9,0,3M55 Oniks / Yakhont ramjet
+ss-n-26,Contains,DualPulseOrRamjet,3.1,1.9,0,SS-N-26 Strobile ramjet
+ss-n-22,Contains,DualPulseOrRamjet,3.1,1.9,0,SS-N-22 Sunburn ramjet
+p-270,Contains,DualPulseOrRamjet,3.1,1.9,0,P-270 Moskit ramjet
+kh-31,Contains,DualPulseOrRamjet,3.0,1.8,0,Kh-31 ramjet
+asmp,Contains,DualPulseOrRamjet,3.0,1.8,0,ASMP-A ramjet
+brahmos,Contains,DualPulseOrRamjet,3.1,1.9,0,BrahMos ramjet
+ss-n-19,Contains,DualPulseOrRamjet,3.2,1.9,0,P-700 Granit heavy supersonic AShM
+ss-n-12,Contains,DualPulseOrRamjet,3.1,1.8,0,P-500 Bazalt heavy supersonic AShM
+# Ballistic, ASBM & Hypersonic Missiles (intense high-altitude/high-thrust exhaust ionization)
+yj-17,Contains,BallisticOrHypersonic,3.5,2.2,0,YJ-17 hypersonic glide/ASBM
+yj-20,Contains,BallisticOrHypersonic,3.5,2.2,0,YJ-20 aeroballistic ASBM
+yj-21,Contains,BallisticOrHypersonic,3.5,2.2,0,YJ-21 hypersonic ASBM
+3m22,Contains,BallisticOrHypersonic,3.5,2.2,0,3M22 Tsirkon hypersonic scramjet
+zirkon,Contains,BallisticOrHypersonic,3.5,2.2,0,Zirkon hypersonic missile
+cm-401,Contains,BallisticOrHypersonic,3.4,2.1,0,CM-401 aeroballistic ASBM
+cm401,Contains,BallisticOrHypersonic,3.4,2.1,0,CM-401 variant naming
+df-21,Contains,BallisticOrHypersonic,3.5,2.2,0,DF-21D ASBM
+df-26,Contains,BallisticOrHypersonic,3.5,2.2,0,DF-26 ASBM
+kinzhal,Contains,BallisticOrHypersonic,3.5,2.2,0,Kh-47M2 Kinzhal
+# Unpowered Glide Munitions
+gbu-39,Contains,GlideUnpowered,1.0,1.0,0,GBU-39 SDB unpowered glide bomb
+gbu-53,Contains,GlideUnpowered,1.0,1.0,0,GBU-53 StormBreaker unpowered glide bomb
+agm-154,Contains,GlideUnpowered,1.0,1.0,0,AGM-154 JSOW unpowered glide weapon
+jsow,Contains,GlideUnpowered,1.0,1.0,0,JSOW unpowered glide weapon
+gbu-,Contains,GlideUnpowered,1.0,1.0,0,Guided bomb unit (unpowered)

@@ -25,6 +25,11 @@ namespace DynamicRcsMod
         public static ConfigEntry<float> TailAspectMultiplier { get; private set; }
         public static ConfigEntry<bool> EnableFcrAspectRealism { get; private set; }
         public static ConfigEntry<bool> EnableCuratedCleanBaselines { get; private set; }
+        public static ConfigEntry<bool> EnableMissilePlumeRcs { get; private set; }
+        public static ConfigEntry<float> MissilePlumeStrengthMultiplier { get; private set; }
+        public static ConfigEntry<bool> EnableVesselAspectRealism { get; private set; }
+        public static ConfigEntry<bool> EnableVesselDamageAndFireRcs { get; private set; }
+        public static ConfigEntry<float> VesselDamageSeverityMultiplier { get; private set; }
         public static ConfigEntry<bool> EnableExtendedGuidanceBridge { get; private set; }
         public static ConfigEntry<bool> EnableF10Overlay { get; private set; }
         public static ConfigEntry<bool> DebugLogging { get; private set; }
@@ -115,6 +120,36 @@ namespace DynamicRcsMod
                 "EnableFcrAspectRealism",
                 true,
                 "Replace hardcoded broadside (_maxRCS / ignoreAspect) on FCR and multifunction launch checks with aspect-aware 3D RCS.");
+
+            EnableMissilePlumeRcs = _config.Bind(
+                "Missiles",
+                "EnableMissilePlumeRcs",
+                true,
+                "Add aspect-dependent ionized exhaust plume RCS while missile rocket motors are actively burning.");
+
+            MissilePlumeStrengthMultiplier = _config.Bind(
+                "Missiles",
+                "MissilePlumeStrengthMultiplier",
+                1.0f,
+                "Multiplier applied to missile motor exhaust plume RCS delta (1.0 = physics-calibrated default).");
+
+            EnableVesselAspectRealism = _config.Bind(
+                "Vessels",
+                "EnableVesselAspectRealism",
+                true,
+                "Lock surface ship RCS to the horizontal plane (preventing AWACS look-down distortion), fix missing Workshop bow ratios, and model beam flash & stern asymmetry.");
+
+            EnableVesselDamageAndFireRcs = _config.Bind(
+                "Vessels",
+                "EnableVesselDamageAndFireRcs",
+                true,
+                "Degrade warship RCS (especially stealth/reduced-LO hulls) as hull integrity drops and active onboard fires burn.");
+
+            VesselDamageSeverityMultiplier = _config.Bind(
+                "Vessels",
+                "VesselDamageSeverityMultiplier",
+                1.0f,
+                "Multiplier applied to warship battle-damage and fire RCS degradation (1.0 = stealth-sensitive default).");
 
             EnableExtendedGuidanceBridge = _config.Bind(
                 "Compatibility",

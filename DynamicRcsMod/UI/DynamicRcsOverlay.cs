@@ -24,7 +24,10 @@ namespace DynamicRcsMod.UI
         private static bool _isMouseOverStatic;
         private static bool _bringToFrontPending;
         private static int _lastDmDrawFrame = -1;
-        private static ObjectBase _pinnedAirUnit;
+        private static ObjectBase _pinnedUnit;
+        private static int _quickPickTab; // 0 = Air, 1 = Ships, 2 = Missiles
+        private static readonly ObjectBase[] _quickPickBuffer = new ObjectBase[4];
+        private static readonly string[] _quickPickLabelBuffer = new string[4];
 
         internal static void EnsureHostExists()
         {
@@ -219,29 +222,39 @@ namespace DynamicRcsMod.UI
             }
         }
 
+        private static bool IsSupportedUnit(ObjectBase obj)
+        {
+            return obj is Aircraft || obj is Helicopter || obj is Missile || obj is Vessel;
+        }
+
         private static void DrawUnitInspector()
         {
             ObjectBase selected = Singleton<RenderPosition>.InstanceExists()
                 ? Singleton<RenderPosition>.Instance.getSelectedObject()
                 : null;
 
-            ObjectBase targetUnit = (selected is Aircraft || selected is Helicopter) ? selected : _pinnedAirUnit;
+            ObjectBase targetUnit = IsSupportedUnit(selected) ? selected : _pinnedUnit;
             if (targetUnit != null && targetUnit.IsDestroyed)
             {
                 targetUnit = null;
-                _pinnedAirUnit = null;
+                _pinnedUnit = null;
             }
 
-            GUILayout.Label("<color=cyan><b>=== AIRCRAFT / HELICOPTER RCS TELEMETRY ===</b></color>");
+            if (targetUnit is Missile)
+                GUILayout.Label("<color=cyan><b>=== MISSILE RCS & PLUME TELEMETRY ===</b></color>");
+            else if (targetUnit is Vessel)
+                GUILayout.Label("<color=cyan><b>=== SURFACE VESSEL RCS & DAMAGE TELEMETRY ===</b></color>");
+            else
+                GUILayout.Label("<color=cyan><b>=== AIRCRAFT / HELICOPTER RCS TELEMETRY ===</b></color>");
 
-            if (selected != null && !(selected is Aircraft || selected is Helicopter))
+            if (selected != null && !IsSupportedUnit(selected))
             {
-                GUILayout.Label($"<color=silver>Selected unit '{selected.FullIDData()}' is {selected._type} (Phase 1 covers Aircraft/Helicopters).</color>");
+                GUILayout.Label($"<color=silver>Selected unit '{selected.FullIDData()}' is {selected._type}.</color>");
             }
 
             if (targetUnit == null)
             {
-                GUILayout.Label("<color=grey>Select an airborne Aircraft or Helicopter, or pick one below:</color>");
+                GUILayout.Label("<color=grey>Select an Aircraft, Helicopter, Missile, or Vessel, or pick one below:</color>");
             }
             else
             {
@@ -252,117 +265,217 @@ namespace DynamicRcsMod.UI
                 }
                 else
                 {
-                    string stealthTag = p.IsStealthAirframe ? "<color=lime>STEALTH</color>" : "<color=yellow>NON-STEALTH</color>";
-                    string baselineSource = p.UsedCuratedBaseline ? "Curated Table" : "Heuristic Fallback";
-
-                    GUILayout.Label($"<b>Unit:</b> {p.DisplayName} (<color=silver>{p.IniName}</color>)");
-                    GUILayout.Label($"<b>Loadout:</b> {p.LoadoutVariant}  |  <b>Class:</b> {stealthTag} ({baselineSource})");
-                    GUILayout.Label($"<b>Vanilla INI RCS:</b> Min={p.VanillaMinRcs:0.####} m²  |  Max={p.VanillaMaxRcs:0.####} m²");
-                    GUILayout.Label($"<b>Clean Baseline:</b> Nose={p.CleanNoseRcs:0.####} m²  |  Broad={p.CleanBroadsideRcs:0.####} m²  |  Tail×{p.TailAspectMultiplier:0.##}");
-                    string extTag = (p.SidewinderStealthExceptionActive && p.MountedExternalWeaponCount > 0)
-                        ? " <color=lime>(F-35B/C Sidewinder Stealth Compromise active)</color>"
-                        : string.Empty;
-                    GUILayout.Label($"<b>External Stores ({p.MountedExternalWeaponCount} wpn, {p.MountedExternalContainerCount} pod/rack):</b> Nose={p.ExternalStoresNoseRcs:0.###} m²  |  Broad={p.ExternalStoresBroadsideRcs:0.###} m²{extTag}");
-                    GUILayout.Label($"<b>Visible Pylons ({p.VisibleExternalPylonCount}):</b> Empty Floor Nose={p.EmptyPylonFloorNoseRcs:0.###} m²  |  Broad={p.EmptyPylonFloorBroadsideRcs:0.###} m²");
-
-                    string bayStatus;
-                    if (p.InternalBaySystems.Length == 0)
-                    {
-                        bayStatus = "<color=grey>No Internal Bays</color>";
-                    }
-                    else if (p.LastBayPhysicallyOpen)
-                    {
-                        bayStatus = $"<color=red><b>OPEN / BLOOMING</b></color> (doors open, {p.InternalWeaponCount} internal wpns)";
-                    }
-                    else if (p.LastBayOpen)
-                    {
-                        bayStatus = $"<color=red><b>OPEN / BLOOMING</b></color> ({p.LastBayHoldRemaining:0.0}s hold, {p.InternalWeaponCount} internal wpns)";
-                    }
+                    if (p.Domain == ProfileDomain.Missile)
+                        DrawMissileTelemetry(p);
+                    else if (p.Domain == ProfileDomain.Vessel)
+                        DrawVesselTelemetry(p);
                     else
-                    {
-                        bayStatus = $"<color=lime>CLOSED</color> ({p.InternalBaySystems.Length} bay(s), {p.InternalWeaponCount} internal wpns)";
-                    }
-                    GUILayout.Label($"<b>Weapon Bays:</b> {bayStatus}");
-
-                    if (p.LastEvalTime >= 0.0)
-                    {
-                        float rangeMult = p.VanillaMaxRcs > 1e-6f
-                            ? Mathf.Pow(Mathf.Max(0.0001f, p.LastFinalRcs) / p.VanillaMaxRcs, 0.25f)
-                            : 1f;
-                        string aspectLabel = p.LastHitWasRear ? "Tail" : "Nose";
-                        float hitAge = Mathf.Max(0f, (float)(GameTime.missionElapsedTime - p.LastEvalTime));
-                        string observerName = p.LastObserverUnit != null
-                            ? (!p.LastObserverUnit.IsDestroyed ? p.LastObserverUnit.getUIDAndName() : "Destroyed Unit")
-                            : null;
-                        string observerPrefix = observerName != null ? $"{observerName}  |  " : string.Empty;
-
-                        GUILayout.Label(
-                            $"<b>Last Radar Hit ({p.LastEvalSource}):</b> {observerPrefix}{hitAge:0.0}s ago");
-                        GUILayout.Label(
-                            $"<b>Aspect:</b> {aspectLabel} {p.LastAzimuthDeg:0.#}°  |  Bank/El={p.LastBankOrElevDeg:0.#}°  |  Band×={p.LastBandFactor:0.##}");
-                        GUILayout.Label(
-                            $"<b>Final Echo RCS:</b> <color=cyan><b>{p.LastFinalRcs:0.####} m²</b></color>  (vs Vanilla Max: {rangeMult:0.##}× range)");
-                    }
-                    else
-                    {
-                        GUILayout.Label("<color=grey>Awaiting first radar sweep on this unit...</color>");
-                    }
-
-                    if (p.DiagnosticStoreLines.Count > 0)
-                    {
-                        GUILayout.Label("<b>Mounted External Items:</b>");
-                        int maxLines = Math.Min(10, p.DiagnosticStoreLines.Count);
-                        for (int i = 0; i < maxLines; i++)
-                        {
-                            GUILayout.Label($"  • {p.DiagnosticStoreLines[i]}");
-                        }
-                        if (p.DiagnosticStoreLines.Count > maxLines)
-                        {
-                            GUILayout.Label($"  <i>... +{p.DiagnosticStoreLines.Count - maxLines} more</i>");
-                        }
-                    }
+                        DrawAircraftTelemetry(p);
 
                     GUILayout.BeginHorizontal();
                     if (GUILayout.Button("Force Recompute", GUILayout.Width(135f)))
                     {
                         DynamicRcsManager.RecomputeUnitProfile(targetUnit);
                     }
-                    if (_pinnedAirUnit != targetUnit && GUILayout.Button("Pin Unit", GUILayout.Width(90f)))
+                    if (_pinnedUnit != targetUnit && GUILayout.Button("Pin Unit", GUILayout.Width(90f)))
                     {
-                        _pinnedAirUnit = targetUnit;
+                        _pinnedUnit = targetUnit;
                     }
-                    else if (_pinnedAirUnit != null && GUILayout.Button("Unpin", GUILayout.Width(75f)))
+                    else if (_pinnedUnit != null && GUILayout.Button("Unpin", GUILayout.Width(75f)))
                     {
-                        _pinnedAirUnit = null;
+                        _pinnedUnit = null;
                     }
                     GUILayout.EndHorizontal();
                 }
             }
 
-            // Quick-select airborne aircraft/helicopters
+            // Quick-select Air / Ships / Missiles in flight
             if (Singleton<ObjectsManager>.InstanceExists() && Singleton<ObjectsManager>.Instance._listOfAllObjects != null)
             {
                 List<ObjectBase> all = Singleton<ObjectsManager>.Instance._listOfAllObjects;
-                int shown = 0;
                 GUILayout.Space(4f);
-                GUILayout.Label("<b>Active Air Units Quick-Pick:</b>");
+                GUILayout.BeginHorizontal();
+                GUILayout.Label("<b>Quick-Pick:</b>", GUILayout.Width(75f));
+                if (GUILayout.Button(_quickPickTab == 0 ? "<color=lime>Air</color>" : "Air", GUILayout.Width(65f)))
+                    _quickPickTab = 0;
+                if (GUILayout.Button(_quickPickTab == 1 ? "<color=lime>Ships</color>" : "Ships", GUILayout.Width(65f)))
+                    _quickPickTab = 1;
+                if (GUILayout.Button(_quickPickTab == 2 ? "<color=lime>Missiles</color>" : "Missiles", GUILayout.Width(75f)))
+                    _quickPickTab = 2;
+                GUILayout.EndHorizontal();
+
+                int shown = 0;
                 GUILayout.BeginHorizontal();
                 for (int i = 0; i < all.Count && shown < 4; i++)
                 {
                     ObjectBase obj = all[i];
-                    if (obj == null || obj.IsDestroyed || !(obj is Aircraft || obj is Helicopter))
+                    if (obj == null || obj.IsDestroyed)
                         continue;
 
-                    string btnLabel = obj._obp?._objectIniName ?? obj.getName();
+                    bool match = (_quickPickTab == 0 && (obj is Aircraft || obj is Helicopter)) ||
+                                 (_quickPickTab == 1 && obj is Vessel) ||
+                                 (_quickPickTab == 2 && obj is Missile);
+                    if (!match)
+                        continue;
+
+                    string btnLabel = obj._obp?._objectIniName ?? (obj as WeaponBase)?._ap?._ammunitionFileName ?? obj.getName();
+                    if (_quickPickTab == 2)
+                    {
+                        bool duplicate = false;
+                        for (int k = 0; k < shown; k++)
+                        {
+                            if (_quickPickBuffer[k] != null &&
+                                _quickPickBuffer[k]._taskforce == obj._taskforce &&
+                                string.Equals(_quickPickLabelBuffer[k], btnLabel, StringComparison.OrdinalIgnoreCase))
+                            {
+                                duplicate = true;
+                                break;
+                            }
+                        }
+                        if (duplicate)
+                            continue;
+                    }
+
+                    _quickPickBuffer[shown] = obj;
+                    _quickPickLabelBuffer[shown] = btnLabel;
                     if (GUILayout.Button(btnLabel, GUILayout.MaxWidth(118f)))
                     {
-                        _pinnedAirUnit = obj;
+                        _pinnedUnit = obj;
                     }
                     shown++;
                 }
                 if (shown == 0)
-                    GUILayout.Label("<color=grey>No airborne units in scene.</color>");
+                {
+                    string emptyMsg = _quickPickTab == 2 ? "No missiles in flight." : (_quickPickTab == 1 ? "No surface vessels in scene." : "No airborne units in scene.");
+                    GUILayout.Label($"<color=grey>{emptyMsg}</color>");
+                }
                 GUILayout.EndHorizontal();
+            }
+        }
+
+        private static void DrawAircraftTelemetry(UnitRcsProfile p)
+        {
+            string stealthTag = p.IsStealthAirframe ? "<color=lime>STEALTH</color>" : "<color=yellow>NON-STEALTH</color>";
+            string baselineSource = p.UsedCuratedBaseline ? "Curated Table" : "Heuristic Fallback";
+
+            GUILayout.Label($"<b>Unit:</b> {p.DisplayName} (<color=silver>{p.IniName}</color>)");
+            GUILayout.Label($"<b>Loadout:</b> {p.LoadoutVariant}  |  <b>Class:</b> {stealthTag} ({baselineSource})");
+            GUILayout.Label($"<b>Vanilla INI RCS:</b> Min={p.VanillaMinRcs:0.####} m²  |  Max={p.VanillaMaxRcs:0.####} m²");
+            GUILayout.Label($"<b>Clean Baseline:</b> Nose={p.CleanNoseRcs:0.####} m²  |  Broad={p.CleanBroadsideRcs:0.####} m²  |  Tail×{p.TailAspectMultiplier:0.##}");
+            string extTag = (p.SidewinderStealthExceptionActive && p.MountedExternalWeaponCount > 0)
+                ? " <color=lime>(F-35B/C Sidewinder Stealth Compromise active)</color>"
+                : string.Empty;
+            GUILayout.Label($"<b>External Stores ({p.MountedExternalWeaponCount} wpn, {p.MountedExternalContainerCount} pod/rack):</b> Nose={p.ExternalStoresNoseRcs:0.###} m²  |  Broad={p.ExternalStoresBroadsideRcs:0.###} m²{extTag}");
+            GUILayout.Label($"<b>Visible Pylons ({p.VisibleExternalPylonCount}):</b> Empty Floor Nose={p.EmptyPylonFloorNoseRcs:0.###} m²  |  Broad={p.EmptyPylonFloorBroadsideRcs:0.###} m²");
+
+            string bayStatus;
+            if (p.InternalBaySystems.Length == 0)
+            {
+                bayStatus = "<color=grey>No Internal Bays</color>";
+            }
+            else if (p.LastBayPhysicallyOpen)
+            {
+                bayStatus = $"<color=red><b>OPEN / BLOOMING</b></color> (doors open, {p.InternalWeaponCount} internal wpns)";
+            }
+            else if (p.LastBayOpen)
+            {
+                bayStatus = $"<color=red><b>OPEN / BLOOMING</b></color> ({p.LastBayHoldRemaining:0.0}s hold, {p.InternalWeaponCount} internal wpns)";
+            }
+            else
+            {
+                bayStatus = $"<color=lime>CLOSED</color> ({p.InternalBaySystems.Length} bay(s), {p.InternalWeaponCount} internal wpns)";
+            }
+            GUILayout.Label($"<b>Weapon Bays:</b> {bayStatus}");
+
+            DrawLastRadarHitBlock(p, isShip: false);
+
+            if (p.DiagnosticStoreLines.Count > 0)
+            {
+                GUILayout.Label("<b>Mounted External Items:</b>");
+                int maxLines = Math.Min(10, p.DiagnosticStoreLines.Count);
+                for (int i = 0; i < maxLines; i++)
+                {
+                    GUILayout.Label($"  • {p.DiagnosticStoreLines[i]}");
+                }
+                if (p.DiagnosticStoreLines.Count > maxLines)
+                {
+                    GUILayout.Label($"  <i>... +{p.DiagnosticStoreLines.Count - maxLines} more</i>");
+                }
+            }
+        }
+
+        private static void DrawMissileTelemetry(UnitRcsProfile p)
+        {
+            string ruleSource = p.UsedCuratedBaseline ? "Curated Table" : "Default Rule";
+            GUILayout.Label($"<b>Missile:</b> {p.DisplayName} (<color=silver>{p.IniName}</color>)");
+            GUILayout.Label($"<b>Propulsion:</b> {p.MissilePropulsion} ({ruleSource})");
+            GUILayout.Label($"<b>Vanilla INI RCS:</b> Min={p.VanillaMinRcs:0.####} m²  |  Max={p.VanillaMaxRcs:0.####} m²");
+
+            string motorState = p.LastMissileBurning
+                ? (p.LastMissileInBoost
+                    ? $"<color=red><b>BOOSTING</b></color> (Plume ×{p.LastMissilePlumeMult:0.##})"
+                    : $"<color=orange><b>SUSTAINER</b></color> (Plume ×{p.LastMissilePlumeMult:0.##})")
+                : "<color=lime>COASTING / UNPLUMED</color> (Plume ×1.00)";
+            GUILayout.Label($"<b>Motor Plume:</b> {motorState}");
+
+            DrawLastRadarHitBlock(p, isShip: false);
+        }
+
+        private static void DrawVesselTelemetry(UnitRcsProfile p)
+        {
+            string tierColor = p.VesselTier == VesselStealthTier.Stealth
+                ? "<color=lime>STEALTH</color>"
+                : (p.VesselTier == VesselStealthTier.ReducedLO ? "<color=cyan>REDUCED-LO</color>" : "<color=yellow>CONVENTIONAL</color>");
+            string ruleSource = p.UsedCuratedBaseline ? "Curated Table" : "Heuristic";
+
+            GUILayout.Label($"<b>Vessel:</b> {p.DisplayName} (<color=silver>{p.IniName}</color>)");
+            GUILayout.Label($"<b>Tier:</b> {tierColor} ({ruleSource})  |  <b>Displacement:</b> {p.VesselDisplacement:0} t");
+            GUILayout.Label($"<b>Vanilla INI RCS:</b> Min={p.VanillaMinRcs:0.##} m²  |  Max={p.VanillaMaxRcs:0.##} m²");
+            string bowTag = p.VesselBowFixApplied ? " <color=lime>(2:1 Workshop fix)</color>" : string.Empty;
+            GUILayout.Label($"<b>Hull Envelope:</b> Bow={p.VesselBowRcs:0.##} m²{bowTag}  |  Stern×{p.VesselSternMult:0.##}  |  Broad={p.VesselBroadsideRcs:0.##} m²");
+
+            string sinkTag = p.LastVesselSinking ? " <color=red><b>[SINKING]</b></color>" : string.Empty;
+            string dmgColor = p.LastVesselDamageMult > 1.25f ? "red" : (p.LastVesselDamageMult > 1.02f ? "orange" : "lime");
+            GUILayout.Label(
+                $"<b>Hull Integrity:</b> {p.LastVesselIntegrityPct:0.#}%  |  <b>Fires:</b> {p.LastVesselFiresCount} (sev {p.LastVesselFireSeverity:0.##}){sinkTag}");
+            GUILayout.Label(
+                $"<b>Damage/Fire Degradation:</b> <color={dmgColor}><b>×{p.LastVesselDamageMult:0.##}</b></color> (Max ×{p.VesselMaxDamageMult:0.##})");
+
+            DrawLastRadarHitBlock(p, isShip: true);
+        }
+
+        private static void DrawLastRadarHitBlock(UnitRcsProfile p, bool isShip)
+        {
+            if (p.LastEvalTime >= 0.0)
+            {
+                float vanillaRef = p.LastVanillaAspectRcs > 1e-6f ? p.LastVanillaAspectRcs : p.VanillaMaxRcs;
+                float rangeMult = vanillaRef > 1e-6f
+                    ? Mathf.Pow(Mathf.Max(1e-6f, p.LastFinalRcs) / vanillaRef, 0.25f)
+                    : 1f;
+                string aspectLabel = isShip
+                    ? (p.LastAzimuthDeg > 60f ? "Beam" : (p.LastHitWasRear ? "Stern" : "Bow"))
+                    : (p.LastHitWasRear ? "Tail" : "Nose");
+                float hitAge = Mathf.Max(0f, (float)(GameTime.missionElapsedTime - p.LastEvalTime));
+                string observerName = p.LastObserverUnit != null
+                    ? (!p.LastObserverUnit.IsDestroyed ? p.LastObserverUnit.getUIDAndName() : "Destroyed Unit")
+                    : null;
+                string friendlyTag = p.LastHitWasFriendly ? " <color=yellow>[Friendly]</color>" : string.Empty;
+                string observerPrefix = observerName != null ? $"{observerName}{friendlyTag}  |  " : string.Empty;
+
+                GUILayout.Label($"<b>Last Radar Hit ({p.LastEvalSource}):</b> {observerPrefix}{hitAge:0.0}s ago");
+                if (isShip)
+                {
+                    GUILayout.Label($"<b>Horizontal Aspect:</b> {aspectLabel} {p.LastAzimuthDeg:0.#}°  |  Band×={p.LastBandFactor:0.##}");
+                }
+                else
+                {
+                    GUILayout.Label($"<b>Aspect:</b> {aspectLabel} {p.LastAzimuthDeg:0.#}°  |  Bank/El={p.LastBankOrElevDeg:0.#}°  |  Band×={p.LastBandFactor:0.##}");
+                }
+                GUILayout.Label($"<b>Final Echo RCS:</b> <color=cyan><b>{p.LastFinalRcs:0.####} m²</b></color>  (vs Vanilla {vanillaRef:0.###} m²: {rangeMult:0.##}× range)");
+            }
+            else
+            {
+                GUILayout.Label("<color=grey>Awaiting first radar sweep on this unit...</color>");
             }
         }
 
@@ -401,6 +514,14 @@ namespace DynamicRcsMod.UI
             changed |= DrawToggle(DynamicRcsConfig.EnableBayDoorBloom, "Internal Bay-Door Bloom (5s min)");
             changed |= DrawToggle(DynamicRcsConfig.Enable3DAspectAndBankGlint, "3D Wing-Bank Glint & Tail Exhaust");
             changed |= DrawToggle(DynamicRcsConfig.EnableFcrAspectRealism, "FCR & AESA Launch Aspect Realism");
+            changed |= DrawToggle(DynamicRcsConfig.EnableMissilePlumeRcs, "Missile Rocket Motor Plume RCS");
+            bool vesselAspectChanged = DrawToggle(DynamicRcsConfig.EnableVesselAspectRealism, "Surface Ship Horizontal Aspect & Bow Fix");
+            if (vesselAspectChanged)
+            {
+                DynamicRcsManager.RecomputeAllProfiles();
+                changed = true;
+            }
+            changed |= DrawToggle(DynamicRcsConfig.EnableVesselDamageAndFireRcs, "Surface Ship Battle Damage & Fire Degradation");
             changed |= DrawToggle(DynamicRcsConfig.EnableExtendedGuidanceBridge, "ExtendedGuidance Seeker Bridge");
             changed |= DrawToggle(DynamicRcsConfig.DebugLogging, "Verbose Debug Logging");
 

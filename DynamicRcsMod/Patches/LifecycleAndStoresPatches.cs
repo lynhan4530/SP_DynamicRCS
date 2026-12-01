@@ -102,6 +102,26 @@ namespace DynamicRcsMod.Patches
         }
 
         [HarmonyPatch(
+            typeof(Vessel),
+            nameof(Vessel.init),
+            new Type[] { typeof(VesselParameters) })]
+        internal static class VesselInitPatch
+        {
+            [HarmonyPostfix]
+            private static void Postfix(Vessel __instance)
+            {
+                try
+                {
+                    DynamicRcsManager.RecomputeUnitProfile(__instance);
+                }
+                catch (Exception ex)
+                {
+                    DynamicRcsPlugin.Log?.LogWarning($"[DynamicRCS] VesselInitPatch error: {ex.Message}");
+                }
+            }
+        }
+
+        [HarmonyPatch(
             typeof(WeaponSystemHardpoint),
             nameof(WeaponSystemHardpoint.launch),
             new Type[] { typeof(ObjectBase), typeof(Vector3), typeof(Vector3), typeof(Vector3) })]

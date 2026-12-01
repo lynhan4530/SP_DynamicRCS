@@ -3,6 +3,13 @@ using SeaPower;
 
 namespace DynamicRcsMod.Core
 {
+    internal enum ProfileDomain
+    {
+        Aircraft,
+        Missile,
+        Vessel
+    }
+
     /// <summary>
     /// Cached per-unit RCS profile keyed by <see cref="ObjectBase.UniqueID"/>.
     /// Recomputed only on spawn/loadout/launch/save-load events; read with zero heap allocations
@@ -11,6 +18,7 @@ namespace DynamicRcsMod.Core
     internal sealed class UnitRcsProfile
     {
         public int UnitUniqueId;
+        public ProfileDomain Domain;
         public string IniName;
         public string DisplayName;
         public string LoadoutVariant;
@@ -51,6 +59,8 @@ namespace DynamicRcsMod.Core
         // Flat hot-path telemetry (zero GC)
         public double LastEvalTime = -1.0;
         public ObjectBase LastObserverUnit;
+        public bool LastHitWasFriendly;
+        public float LastVanillaAspectRcs;
         public float LastIncomingRcs;
         public float LastBandFactor = 1.0f;
         public float LastFinalRcs;
@@ -61,5 +71,29 @@ namespace DynamicRcsMod.Core
         public bool LastBayPhysicallyOpen;
         public float LastBayHoldRemaining;
         public string LastEvalSource = "None";
+
+        // Phase 2: Missile plume state & telemetry
+        public MissilePropulsionClass MissilePropulsion;
+        public float MissileBoostPlumeMult = 2.8f;
+        public float MissileSustainerPlumeMult = 1.7f;
+        public float MissileMaxBoostSeconds;
+        public bool LastMissileBurning;
+        public bool LastMissileInBoost;
+        public float LastMissilePlumeMult = 1.0f;
+
+        // Phase 2: Surface vessel aspect, damage & fire state & telemetry
+        public VesselStealthTier VesselTier;
+        public float VesselBowRcs;
+        public float VesselBroadsideRcs;
+        public float VesselSternMult = 1.20f;
+        public float VesselBeamFlashBoost = 0.15f;
+        public float VesselMaxDamageMult = 1.35f;
+        public float VesselDisplacement;
+        public bool VesselBowFixApplied;
+        public float LastVesselIntegrityPct = 100f;
+        public int LastVesselFiresCount;
+        public float LastVesselFireSeverity;
+        public float LastVesselDamageMult = 1.0f;
+        public bool LastVesselSinking;
     }
 }

@@ -1,5 +1,30 @@
 # Changelog — Sea Power Dynamic RCS (`SP_DynamicRCS`)
 
+## [0.2.1] - 2026-12-01 (F10 Telemetry & Quick-Pick Polish)
+
+### Improved
+- **Enemy-Preferred Telemetry (`DynamicRcsManager`, `UnitRcsProfile`, `DynamicRcsOverlay`)**: Friendly guidance/datalink checks (such as a ship tracking its own launched missile) no longer overwrite recent hostile radar hits in the `Ctrl+Shift+F10` overlay, and friendly-only hits are tagged `[Friendly]`.
+- **Aspect-Matched Range Comparison (`DynamicRcsOverlay`)**: `Final Echo RCS` now compares against vanilla's RCS **at the same aspect angle** (`vs Vanilla X m²: Y× range`) instead of always dividing by broadside `_maxRCS`.
+- **Deduplicated `Missiles` Quick-Pick (`DynamicRcsOverlay`)**: Limits `Missiles` Quick-Pick to one button per missile type/side so multi-missile salvos no longer crowd out enemy missiles.
+
+## [0.2.0] - 2026-12-01 (Phase 2: Missile Motor Plumes & Surface Ship Aspect / Battle Damage)
+
+### Added
+- **Missile Rocket Motor Exhaust Plume RCS (`DynamicRcsManager.EvaluateMissileRcs`, [missile_rcs_profiles.csv](file:///G:/Project/SP_DynamicRCS/data/rcs_tables/missile_rcs_profiles.csv))**:
+  - Evaluates live `Missile.IsMotorBurning`, `_isBoosterEffectStarted`, `_boosterEffectStartTime`, and `MissileSimulator.GetAccelerationTimes` to distinguish **Boost**, **Sustainer**, and **Coast/Glide** phases.
+  - Classifies missiles into `SolidRocket`, `DualPulseOrRamjet`, `BallisticOrHypersonic`, `TurbojetCruise`, `StealthTurbojetCruise`, and `GlideUnpowered`:
+    - Solid-rocket / ramjet / hypersonic missiles gain aspect-weighted ionized exhaust plume RCS during boost (`~2.8×–3.5×` side/rear) and sustainer (`~1.7×–2.2×`), with body-shielded nose spillover (`0.08×`) and rear nozzle exposure (`1.15×`), dropping back to `1.0×` during unpowered coast.
+    - Subsonic turbojet & stealth cruise missiles (`JSM`, `AGM-158`, `RGM-184`, `Harpoon`, `Tomahawk`, `YJ-83`) apply plume only during brief surface-launched solid booster burn (`!_airLaunched`, capped by `MaxBoostSeconds`) and remain unplumed during turbojet cruise.
+- **Surface Ship Horizontal Aspect, Missing Bow-Ratio Fix & Battle Damage/Fire Degradation (`DynamicRcsManager.EvaluateVesselRcs`, [vessel_rcs_profiles.csv](file:///G:/Project/SP_DynamicRCS/data/rcs_tables/vessel_rcs_profiles.csv))**:
+  - Preserves every ship's vanilla/Workshop broadside RCS (`_maxRCS`) while fixing Workshop stealth/modern warships that omit `FrontalArea`/`SideArea` (and thus default to `0.5×` in vanilla) with curated `Stealth` / `ReducedLO` / `Conventional` bow-to-beam ratios.
+  - Locks vessel aspect strictly to the horizontal XZ plane (eliminating false look-down RCS inflation from high-altitude AWACS/fighters), adds a `sin^6(az)` broadside specular flash, and models stern/transom asymmetry (`1.15×–1.25×` bow).
+  - Reads live `Vessel._compartments` (`TotalIntegrity`, `IntegrityPercentage`, `_currentFires`, `_isSinking`) with zero GC to degrade RCS stealth-sensitively (`Stealth` up to `3.8×–5.0×`, `ReducedLO` up to `2.1×–3.0×`, `Conventional` up to `1.30×–1.35×`).
+- **Lifecycle, Radar, FCR & ExtendedGuidance Parity (`LifecycleAndStoresPatches`, `RadarEchoAndAspectPatches`, `FireControlAspectPatches`, `EgBridge`)**:
+  - Added `VesselInitPatch` (`Vessel.init`) and expanded radar/FCR/`EgBridge` hooks to `Missile` and `Vessel` targets (feeding exact horizontal-plane vessel RCS to `ExtendedGuidance.Runtime.MakeEcho` so EG's 3D kernel cannot distort look-down ship aspect).
+- **Multi-Domain `Ctrl+Shift+F10` Diagnostics & Phase 2 Test Missions**:
+  - Upgraded [DynamicRcsOverlay.cs](file:///G:/Project/SP_DynamicRCS/DynamicRcsMod/UI/DynamicRcsOverlay.cs) with Air / Ships / Missiles quick-pick tabs, live Missile Plume and Vessel Integrity/Fire telemetry, and live Phase 2 config toggles (`EnableMissilePlumeRcs`, `EnableVesselAspectRealism`, `EnableVesselDamageAndFireRcs`).
+  - Added `TC-06` (`DynamicRCS-TC06-Missile-Plumes.ini`) and `TC-07` (`DynamicRCS-TC07-Ships-Aspect-Damage.ini`) to [tests/missions/](file:///G:/Project/SP_DynamicRCS/tests/missions) and `StreamingAssets/user/missions/`.
+
 ## [0.1.6] - 2026-12-01 (Preserve Clean Stealth INI Baselines)
 
 ### Fixed

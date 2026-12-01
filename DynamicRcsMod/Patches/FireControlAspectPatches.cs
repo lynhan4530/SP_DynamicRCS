@@ -118,7 +118,7 @@ namespace DynamicRcsMod.Patches
                 if (targetObject == null || radarSystem == null)
                     return;
 
-                if (!(targetObject is Aircraft || targetObject is Helicopter))
+                if (!(targetObject is Aircraft || targetObject is Helicopter || targetObject is Missile || targetObject is Vessel))
                     return;
 
                 float vanillaMax = targetObject._sensorData != null ? targetObject._sensorData._maxRCS : rcs;

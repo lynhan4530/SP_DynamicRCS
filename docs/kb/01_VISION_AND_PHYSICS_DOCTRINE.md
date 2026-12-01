@@ -49,13 +49,19 @@ Real-world aircraft RCS is **not** a simple arithmetic sum of isolated clean-spa
 
 ### 3.2 Weapons (Missiles & Guided Bombs)
 1. **Nose vs. Beam Aspect**: Missiles have narrow frontal profiles (`_minRCS = Clamp(FrontalArea / SideArea, 0.02, 1) * _maxRCS`, e.g., `usn_gbu-10.ini` `0.207 / 1.89 = 0.1095 * 0.1 = 0.011 m²`) vs. broadside cylinder/fin returns.
-2. **Rocket Motor Exhaust Plume**: During active boost/sustainer burn (`MissileSimulator.CalculateThrustOverTime > 0`), ionized exhaust particles increase radar reflection (typically **$+3\text{ to }+6\text{ dBsm}$**, roughly $2\times$–$4\times$ when viewed from side/rear aspects).
+2. **Rocket Motor Exhaust Plume (Implemented in Phase 2)**:
+   - During active solid-rocket / ramjet / hypersonic burn (`Missile.IsMotorBurning` + `MissileSimulator.GetAccelerationTimes`), ionized exhaust particles increase radar reflection by **$+3\text{ to }+6\text{ dBsm}$** (`~2.8×–3.5×` side/rear during boost, `~1.7×–2.2×` during sustainer, `1.0×` during unpowered coast).
+   - Plume visibility is aspect-weighted: nose-on (`fwdDot = -1`) is body-shielded (`0.08×` spillover), broadside (`0`) exposes full plume (`1.0×`), and tail-on (`+1`) looks into the hot exhaust nozzle (`1.15×`).
+   - Subsonic turbojet & stealth cruise missiles (`JSM`, `AGM-158`, `RGM-184`, `Harpoon`, `Tomahawk`, `YJ-83`) only apply boost plume during brief surface-launched solid booster burn (`!_airLaunched`, capped by `MaxBoostSeconds`) and remain unplumed during turbojet cruise.
 3. **Chaff vs. Missiles/Bombs**: Chaff/decoys (`ObjectType.Chaff` / `Noisemaker`) represent volumetric dipole clouds and intentionally ignore aspect thinning (`freeInstance._rcs = maxReflection`).
 
-### 3.3 Surface Vessels
-1. **Bow-on vs. Broadside**: Ships exhibit $20\times$–$50\times$ difference between bow/stern and beam broadside. (Note: Sea Power's `SensorData` clamps `FrontalArea / SideArea` to `[0.02, 1.0]`, and defaults to `0.5` when areas are omitted!)
-2. **Sea-State / Surface Masking**: Vanilla applies `1 - 0.05 * SeaState` to detection range in `RadarCalculator` (`SeaState > 1`).
-3. **Future Scope (Damage / Superstructure / Doors)**: Heavy topside battle damage or fires deform clean stealth ship hull shaping (e.g., *Zumwalt*, *Visby*, *Type 055*, *Mogami*), while large hull geometry keeps aspect interpolation separate from aircraft wing-bank physics.
+### 3.3 Surface Vessels (Implemented in Phase 2)
+1. **Horizontal-Plane Hull Aspect & Bow-Ratio Fix**:
+   - Ships are evaluated strictly in the horizontal XZ plane so high-altitude AWACS/fighters looking down at a bow-on ship do not trigger false broadside inflation.
+   - Vanilla/Workshop broadside `_maxRCS` is always preserved; stealth/modern warships that omit `FrontalArea`/`SideArea` (which vanilla defaults to `0.5×`) are corrected to realistic `0.10–0.22×` bow-to-beam ratios via `vessel_rcs_profiles.csv`, with `sin^6(az)` broadside specular flash and `1.15×–1.25×` stern/transom asymmetry.
+2. **Topside Battle Damage & Active Fires**:
+   - Structural hull damage (`1 - TotalIntegrity / _maxTotalIntegrity`), active compartment fires (`_currentFires` weighted `SelfExtinguishing=0.25`, `Moderate=0.60`, `Severe=1.00`), and sinking/listing (`_isSinking`) degrade RCS stealth-sensitively: `Stealth` hulls up to `3.8×–5.0×`, `ReducedLO` up to `2.1×–3.0×`, and `Conventional` hulls up to `1.30×–1.35×`.
+3. **Sea-State / Surface Masking**: Vanilla applies `1 - 0.05 * SeaState` to detection range in `RadarCalculator` (`SeaState > 1`).
 
 ### 3.4 Frequency-Band Interaction (VHF/UHF vs. S/X-Band)
 - Radar-absorbent coatings (RAM) and planform alignment are primarily optimized against high-frequency fire-control bands (X/Ku/C/S bands). Longer-wavelength search radars (VHF/UHF/L-band) induce Rayleigh/Mie resonance on tail fins and fuselage dimensions, mitigating stealth shaping.

@@ -101,7 +101,7 @@ namespace DynamicRcsMod.Core
             for (int i = 0; i < all.Count; i++)
             {
                 ObjectBase obj = all[i];
-                if (obj != null && !obj.IsDestroyed && (obj is Aircraft || obj is Helicopter))
+                if (obj != null && !obj.IsDestroyed && (obj is Aircraft || obj is Helicopter || obj is Vessel || obj is Missile))
                 {
                     RecomputeUnitProfile(obj);
                 }
@@ -110,7 +110,22 @@ namespace DynamicRcsMod.Core
 
         public static void RecomputeUnitProfile(ObjectBase unit)
         {
-            if (unit == null || unit.IsDestroyed || !(unit is Aircraft || unit is Helicopter))
+            if (unit == null || unit.IsDestroyed)
+                return;
+
+            if (unit is Missile missile)
+            {
+                RecomputeMissileProfile(missile);
+                return;
+            }
+
+            if (unit is Vessel vessel)
+            {
+                RecomputeVesselProfile(vessel);
+                return;
+            }
+
+            if (!(unit is Aircraft || unit is Helicopter))
                 return;
 
             ObjectBaseParameters obp = unit._obp;
@@ -124,6 +139,7 @@ namespace DynamicRcsMod.Core
                 profile = new UnitRcsProfile
                 {
                     UnitUniqueId = unit.UniqueID,
+                    Domain = ProfileDomain.Aircraft,
                     IniName = obp._objectIniName ?? string.Empty,
                     DisplayName = unit.FullIDData(),
                     LoadoutVariant = obp._loadoutVariant ?? "Default",
@@ -135,6 +151,7 @@ namespace DynamicRcsMod.Core
             }
             else
             {
+                profile.Domain = ProfileDomain.Aircraft;
                 profile.DisplayName = unit.FullIDData();
             }
 
@@ -619,10 +636,20 @@ namespace DynamicRcsMod.Core
             if (DynamicRcsConfig.EnableMod?.Value == false || target == null)
                 return incomingRcs;
 
-            if (!(target is Aircraft || target is Helicopter))
+            if (target._type == ObjectBase.ObjectType.Chaff || target._type == ObjectBase.ObjectType.Noisemaker)
                 return incomingRcs;
 
-            if (target._type == ObjectBase.ObjectType.Chaff || target._type == ObjectBase.ObjectType.Noisemaker)
+            if (target is Missile missileTarget)
+            {
+                return EvaluateMissileRcs(missileTarget, trueSensorPos, incomingRcs, vanillaAspectRcs, evalSource, observerUnit);
+            }
+
+            if (target is Vessel vesselTarget)
+            {
+                return EvaluateVesselRcs(vesselTarget, trueSensorPos, incomingRcs, vanillaAspectRcs, evalSource, observerUnit);
+            }
+
+            if (!(target is Aircraft || target is Helicopter))
                 return incomingRcs;
 
             if (!Profiles.TryGetValue(target.UniqueID, out UnitRcsProfile profile))
@@ -695,20 +722,49 @@ namespace DynamicRcsMod.Core
             // Apply low-band multiplier ONLY to the clean stealth airframe so non-LO stores/bays aren't warped
             float finalRcs = Mathf.Max(1e-6f, clean3D * bandFactor + extBase + bayBloom);
 
-            profile.LastEvalTime = GameTime.missionElapsedTime;
-            profile.LastObserverUnit = observerUnit;
-            profile.LastIncomingRcs = incomingRcs;
-            profile.LastBandFactor = bandFactor;
-            profile.LastFinalRcs = finalRcs;
-            profile.LastAzimuthDeg = Mathf.Acos(absFwd) * Mathf.Rad2Deg;
-            profile.LastBankOrElevDeg = elevDeg;
-            profile.LastHitWasRear = fwdDot > 0f;
-            profile.LastBayPhysicallyOpen = bayActiveNow;
-            profile.LastBayOpen = bayActiveNow || holdRemaining > 0f;
-            profile.LastBayHoldRemaining = holdRemaining;
-            profile.LastEvalSource = evalSource ?? "Radar";
+            if (ShouldRecordTelemetry(profile, target, observerUnit, out bool isFriendly))
+            {
+                profile.LastEvalTime = GameTime.missionElapsedTime;
+                profile.LastObserverUnit = observerUnit;
+                profile.LastHitWasFriendly = isFriendly;
+                profile.LastVanillaAspectRcs = vanillaAspectRcs > 1e-6f
+                    ? vanillaAspectRcs
+                    : Mathf.Lerp(profile.VanillaMinRcs, profile.VanillaMaxRcs, tAz);
+                profile.LastIncomingRcs = incomingRcs;
+                profile.LastBandFactor = bandFactor;
+                profile.LastFinalRcs = finalRcs;
+                profile.LastAzimuthDeg = Mathf.Acos(absFwd) * Mathf.Rad2Deg;
+                profile.LastBankOrElevDeg = elevDeg;
+                profile.LastHitWasRear = fwdDot > 0f;
+                profile.LastBayPhysicallyOpen = bayActiveNow;
+                profile.LastBayOpen = bayActiveNow || holdRemaining > 0f;
+                profile.LastBayHoldRemaining = holdRemaining;
+                profile.LastEvalSource = evalSource ?? "Radar";
+            }
 
             return finalRcs;
+        }
+
+        private static bool ShouldRecordTelemetry(
+            UnitRcsProfile profile,
+            ObjectBase target,
+            ObjectBase observerUnit,
+            out bool isFriendly)
+        {
+            isFriendly = observerUnit != null &&
+                         target != null &&
+                         observerUnit._taskforce != null &&
+                         observerUnit._taskforce == target._taskforce;
+
+            if (isFriendly &&
+                !profile.LastHitWasFriendly &&
+                profile.LastEvalTime >= 0.0 &&
+                (GameTime.missionElapsedTime - profile.LastEvalTime) < 15.0)
+            {
+                return false;
+            }
+
+            return true;
         }
 
         public static bool GetDynamicBoundsForEg(
@@ -723,6 +779,12 @@ namespace DynamicRcsMod.Core
 
             if (DynamicRcsConfig.EnableMod?.Value == false || target == null)
                 return false;
+
+            if (target is Missile missileTarget)
+                return GetDynamicMissileBoundsForEg(missileTarget, observerUnit, receiverPos, out rcsMin, out rcsMax);
+
+            if (target is Vessel vesselTarget)
+                return GetDynamicVesselBoundsForEg(vesselTarget, observerUnit, receiverPos, out rcsMin, out rcsMax);
 
             if (!(target is Aircraft || target is Helicopter))
                 return false;
@@ -790,18 +852,23 @@ namespace DynamicRcsMod.Core
             double egSinAz = Math.Sqrt(Math.Max(0.0, 1.0 - (double)absFwd * absFwd));
             float estFinal = (float)Math.Max(1e-6, rcsMin + (rcsMax - rcsMin) * egSinAz);
 
-            profile.LastEvalTime = GameTime.missionElapsedTime;
-            profile.LastObserverUnit = observerUnit;
-            profile.LastIncomingRcs = profile.VanillaMaxRcs;
-            profile.LastBandFactor = 1.0f;
-            profile.LastFinalRcs = estFinal;
-            profile.LastAzimuthDeg = azDeg;
-            profile.LastBankOrElevDeg = elevDeg;
-            profile.LastHitWasRear = fwdDot > 0f;
-            profile.LastBayPhysicallyOpen = bayActiveNow;
-            profile.LastBayOpen = bayActiveNow || holdRemaining > 0f;
-            profile.LastBayHoldRemaining = holdRemaining;
-            profile.LastEvalSource = "EG Radar/Seeker";
+            if (ShouldRecordTelemetry(profile, target, observerUnit, out bool isFriendly))
+            {
+                profile.LastEvalTime = GameTime.missionElapsedTime;
+                profile.LastObserverUnit = observerUnit;
+                profile.LastHitWasFriendly = isFriendly;
+                profile.LastVanillaAspectRcs = (float)Math.Max(1e-6, profile.VanillaMinRcs + (profile.VanillaMaxRcs - profile.VanillaMinRcs) * egSinAz);
+                profile.LastIncomingRcs = profile.VanillaMaxRcs;
+                profile.LastBandFactor = 1.0f;
+                profile.LastFinalRcs = estFinal;
+                profile.LastAzimuthDeg = azDeg;
+                profile.LastBankOrElevDeg = elevDeg;
+                profile.LastHitWasRear = fwdDot > 0f;
+                profile.LastBayPhysicallyOpen = bayActiveNow;
+                profile.LastBayOpen = bayActiveNow || holdRemaining > 0f;
+                profile.LastBayHoldRemaining = holdRemaining;
+                profile.LastEvalSource = "EG Radar/Seeker";
+            }
 
             return true;
         }
@@ -867,6 +934,612 @@ namespace DynamicRcsMod.Core
             }
 
             return false;
+        }
+
+        // =====================================================================
+        // Phase 2: Missile Plume RCS
+        // =====================================================================
+
+        private static void RecomputeMissileProfile(Missile missile)
+        {
+            if (missile == null || missile.IsDestroyed)
+                return;
+
+            SensorData sd = missile._sensorData;
+            AmmunitionParameters ap = missile._ap;
+            if (sd == null || ap == null)
+                return;
+
+            string ammoName = ap._ammunitionFileName ?? missile.getName() ?? string.Empty;
+            if (!Profiles.TryGetValue(missile.UniqueID, out UnitRcsProfile profile))
+            {
+                profile = new UnitRcsProfile
+                {
+                    UnitUniqueId = missile.UniqueID,
+                    Domain = ProfileDomain.Missile,
+                    IniName = ammoName,
+                    DisplayName = missile.FullIDData(),
+                    LoadoutVariant = ap._displayedType ?? "Missile",
+                    VanillaMinRcs = Mathf.Max(1e-6f, sd._minRCS),
+                    VanillaMaxRcs = Mathf.Max(1e-6f, sd._maxRCS)
+                };
+                Profiles[missile.UniqueID] = profile;
+            }
+            else
+            {
+                profile.Domain = ProfileDomain.Missile;
+                profile.DisplayName = missile.FullIDData();
+            }
+
+            if (RcsTables.TryResolveMissileProfile(ammoName, out MissileProfileRule rule))
+            {
+                profile.MissilePropulsion = rule.PropulsionClass;
+                profile.MissileBoostPlumeMult = rule.BoostPlumeMult;
+                profile.MissileSustainerPlumeMult = rule.SustainerPlumeMult;
+                profile.MissileMaxBoostSeconds = rule.MaxBoostSeconds;
+                profile.UsedCuratedBaseline = true;
+            }
+            else
+            {
+                profile.UsedCuratedBaseline = false;
+                if (ap._type == Ammunition.Type.Bomb)
+                {
+                    profile.MissilePropulsion = MissilePropulsionClass.GlideUnpowered;
+                    profile.MissileBoostPlumeMult = 1.0f;
+                    profile.MissileSustainerPlumeMult = 1.0f;
+                    profile.MissileMaxBoostSeconds = 0f;
+                }
+                else
+                {
+                    profile.MissilePropulsion = MissilePropulsionClass.SolidRocket;
+                    profile.MissileBoostPlumeMult = 2.8f;
+                    profile.MissileSustainerPlumeMult = 1.7f;
+                    profile.MissileMaxBoostSeconds = 0f;
+                }
+            }
+        }
+
+        private static float EvaluateMissilePlumePhase(
+            Missile missile,
+            UnitRcsProfile profile,
+            out bool isBurning,
+            out bool inBoost)
+        {
+            isBurning = false;
+            inBoost = false;
+
+            if (DynamicRcsConfig.EnableMissilePlumeRcs?.Value == false ||
+                profile.MissilePropulsion == MissilePropulsionClass.GlideUnpowered)
+            {
+                return 1.0f;
+            }
+
+            AmmunitionParameters ap = missile._ap;
+            if (ap == null || !missile._isBoosterEffectStarted || !missile.IsMotorBurning)
+                return 1.0f;
+
+            float elapsed = Mathf.Max(0f, (float)(GameTime.missionElapsedTime - missile._boosterEffectStartTime));
+            bool isTurbojet = profile.MissilePropulsion == MissilePropulsionClass.TurbojetCruise ||
+                              profile.MissilePropulsion == MissilePropulsionClass.StealthTurbojetCruise;
+
+            if (isTurbojet)
+            {
+                // Air-launched turbojet cruise missiles (e.g., JSM/LRASM/AGM-84) ignite turbojet directly with no solid booster
+                if (missile._airLaunched)
+                    return 1.0f;
+
+                float boostCap = profile.MissileMaxBoostSeconds > 0f
+                    ? profile.MissileMaxBoostSeconds
+                    : Mathf.Clamp(ap._accelerationTime, 2.0f, 8.0f);
+                if (ap._accelerationTime > 0f)
+                    boostCap = Mathf.Min(boostCap, ap._accelerationTime);
+
+                if (elapsed <= boostCap)
+                {
+                    isBurning = true;
+                    inBoost = true;
+                    return Mathf.Max(1.0f, profile.MissileBoostPlumeMult);
+                }
+
+                return 1.0f;
+            }
+
+            // Solid rocket / dual-pulse / ramjet / hypersonic
+            isBurning = true;
+            (float primaryTime, float _) = MissileSimulator.GetAccelerationTimes(ap, missile._airLaunched);
+            float boostEnd = primaryTime > 0f ? primaryTime : Mathf.Max(0.5f, ap._accelerationTime);
+
+            if (elapsed <= boostEnd)
+            {
+                inBoost = true;
+                return Mathf.Max(1.0f, profile.MissileBoostPlumeMult);
+            }
+
+            return Mathf.Max(1.0f, profile.MissileSustainerPlumeMult);
+        }
+
+        private static float ComputeMissilePlumeAspectExposure(float fwdDot)
+        {
+            if (fwdDot <= 0f)
+            {
+                // Nose-on (fwdDot = -1) is body-shielded (0.08x), broadside (0) = 1.0x
+                float t = 1f - fwdDot * fwdDot;
+                return Mathf.Lerp(0.08f, 1.0f, t);
+            }
+
+            // Tail-on (fwdDot = +1) looks directly into the exhaust nozzle/plume (1.15x)
+            return Mathf.Lerp(1.0f, 1.15f, fwdDot * fwdDot);
+        }
+
+        private static float EvaluateMissileRcs(
+            Missile missile,
+            Vector3 trueSensorPos,
+            float incomingRcs,
+            float vanillaAspectRcs,
+            string evalSource,
+            ObjectBase observerUnit)
+        {
+            if (!Profiles.TryGetValue(missile.UniqueID, out UnitRcsProfile profile))
+            {
+                RecomputeMissileProfile(missile);
+                if (!Profiles.TryGetValue(missile.UniqueID, out profile))
+                    return incomingRcs;
+            }
+
+            float bandFactor = 1.0f;
+            if (vanillaAspectRcs > 1e-6f && incomingRcs > 0f)
+            {
+                bandFactor = Mathf.Clamp(incomingRcs / vanillaAspectRcs, 0.01f, 10000f);
+            }
+
+            Transform t = missile.getTransform();
+            Vector3 toTarget = t.position - trueSensorPos;
+            float sqrDist = toTarget.sqrMagnitude;
+            Vector3 dir = sqrDist > 1e-8f ? toTarget / Mathf.Sqrt(sqrDist) : t.forward;
+            float fwdDot = Mathf.Clamp(Vector3.Dot(dir, t.forward), -1f, 1f);
+            float absFwd = Mathf.Abs(fwdDot);
+
+            float rawPhaseMult = EvaluateMissilePlumePhase(missile, profile, out bool isBurning, out bool inBoost);
+            float exposure = ComputeMissilePlumeAspectExposure(fwdDot);
+            float strengthScale = Mathf.Clamp(DynamicRcsConfig.MissilePlumeStrengthMultiplier?.Value ?? 1.0f, 0f, 3.0f);
+            float effectivePlumeMult = 1f + (rawPhaseMult - 1f) * exposure * strengthScale;
+
+            float baseAspectRcs = vanillaAspectRcs > 1e-6f
+                ? vanillaAspectRcs
+                : Mathf.Lerp(profile.VanillaMinRcs, profile.VanillaMaxRcs, 1f - absFwd);
+
+            float airframeRcs = baseAspectRcs * bandFactor;
+            float plumeAddedRcs = baseAspectRcs * Mathf.Max(0f, effectivePlumeMult - 1f);
+            float finalRcs = Mathf.Max(1e-6f, airframeRcs + plumeAddedRcs);
+
+            if (ShouldRecordTelemetry(profile, missile, observerUnit, out bool isFriendly))
+            {
+                profile.LastEvalTime = GameTime.missionElapsedTime;
+                profile.LastObserverUnit = observerUnit;
+                profile.LastHitWasFriendly = isFriendly;
+                profile.LastVanillaAspectRcs = baseAspectRcs;
+                profile.LastIncomingRcs = incomingRcs;
+                profile.LastBandFactor = bandFactor;
+                profile.LastFinalRcs = finalRcs;
+                profile.LastAzimuthDeg = Mathf.Acos(absFwd) * Mathf.Rad2Deg;
+                profile.LastBankOrElevDeg = 0f;
+                profile.LastHitWasRear = fwdDot > 0f;
+                profile.LastMissileBurning = isBurning;
+                profile.LastMissileInBoost = inBoost;
+                profile.LastMissilePlumeMult = effectivePlumeMult;
+                profile.LastEvalSource = evalSource ?? "Radar";
+            }
+
+            return finalRcs;
+        }
+
+        private static bool GetDynamicMissileBoundsForEg(
+            Missile missile,
+            ObjectBase observerUnit,
+            Vector3 receiverPos,
+            out double rcsMin,
+            out double rcsMax)
+        {
+            rcsMin = 0.0;
+            rcsMax = 0.0;
+
+            if (!Profiles.TryGetValue(missile.UniqueID, out UnitRcsProfile profile))
+            {
+                RecomputeMissileProfile(missile);
+                if (!Profiles.TryGetValue(missile.UniqueID, out profile))
+                    return false;
+            }
+
+            Transform t = missile.getTransform();
+            Vector3 toTarget = t.position - receiverPos;
+            float sqr = toTarget.sqrMagnitude;
+            Vector3 dir = sqr > 1e-8f ? toTarget / Mathf.Sqrt(sqr) : t.forward;
+            float fwdDot = Mathf.Clamp(Vector3.Dot(dir, t.forward), -1f, 1f);
+            float absFwd = Mathf.Abs(fwdDot);
+
+            float rawPhaseMult = EvaluateMissilePlumePhase(missile, profile, out bool isBurning, out bool inBoost);
+            float exposure = ComputeMissilePlumeAspectExposure(fwdDot);
+            float strengthScale = Mathf.Clamp(DynamicRcsConfig.MissilePlumeStrengthMultiplier?.Value ?? 1.0f, 0f, 3.0f);
+            float effectivePlumeMult = 1f + (rawPhaseMult - 1f) * exposure * strengthScale;
+
+            rcsMin = Math.Max(1e-6, profile.VanillaMinRcs * effectivePlumeMult);
+            rcsMax = Math.Max(rcsMin, profile.VanillaMaxRcs * effectivePlumeMult);
+
+            double egSinAz = Math.Sqrt(Math.Max(0.0, 1.0 - (double)absFwd * absFwd));
+            float estFinal = (float)Math.Max(1e-6, rcsMin + (rcsMax - rcsMin) * egSinAz);
+
+            if (ShouldRecordTelemetry(profile, missile, observerUnit, out bool isFriendly))
+            {
+                profile.LastEvalTime = GameTime.missionElapsedTime;
+                profile.LastObserverUnit = observerUnit;
+                profile.LastHitWasFriendly = isFriendly;
+                profile.LastVanillaAspectRcs = (float)Math.Max(1e-6, profile.VanillaMinRcs + (profile.VanillaMaxRcs - profile.VanillaMinRcs) * egSinAz);
+                profile.LastIncomingRcs = profile.VanillaMaxRcs;
+                profile.LastBandFactor = 1.0f;
+                profile.LastFinalRcs = estFinal;
+                profile.LastAzimuthDeg = Mathf.Acos(absFwd) * Mathf.Rad2Deg;
+                profile.LastBankOrElevDeg = 0f;
+                profile.LastHitWasRear = fwdDot > 0f;
+                profile.LastMissileBurning = isBurning;
+                profile.LastMissileInBoost = inBoost;
+                profile.LastMissilePlumeMult = effectivePlumeMult;
+                profile.LastEvalSource = "EG Radar/Seeker";
+            }
+
+            return true;
+        }
+
+        // =====================================================================
+        // Phase 2: Surface Vessel Aspect, Bow-Ratio Fix & Damage/Fire RCS
+        // =====================================================================
+
+        private static void RecomputeVesselProfile(Vessel vessel)
+        {
+            if (vessel == null || vessel.IsDestroyed)
+                return;
+
+            ObjectBaseParameters obp = vessel._obp;
+            SensorData sd = vessel._sensorData;
+            if (obp == null || sd == null)
+                return;
+
+            string iniName = obp._objectIniName ?? string.Empty;
+            if (!Profiles.TryGetValue(vessel.UniqueID, out UnitRcsProfile profile))
+            {
+                profile = new UnitRcsProfile
+                {
+                    UnitUniqueId = vessel.UniqueID,
+                    Domain = ProfileDomain.Vessel,
+                    IniName = iniName,
+                    DisplayName = vessel.FullIDData(),
+                    LoadoutVariant = obp._loadoutVariant ?? "Default",
+                    VanillaMinRcs = Mathf.Max(1e-6f, sd._minRCS),
+                    VanillaMaxRcs = Mathf.Max(1e-6f, sd._maxRCS),
+                    VesselDisplacement = sd._displacement
+                };
+                Profiles[vessel.UniqueID] = profile;
+            }
+            else
+            {
+                profile.Domain = ProfileDomain.Vessel;
+                profile.DisplayName = vessel.FullIDData();
+            }
+
+            profile.VesselBroadsideRcs = profile.VanillaMaxRcs;
+
+            VesselProfileRule rule;
+            if (RcsTables.TryResolveVesselProfile(iniName, out rule))
+            {
+                profile.UsedCuratedBaseline = true;
+            }
+            else
+            {
+                profile.UsedCuratedBaseline = false;
+                if (profile.VanillaMaxRcs <= 150f && profile.VesselDisplacement >= 500f)
+                {
+                    rule = new VesselProfileRule
+                    {
+                        StealthTier = VesselStealthTier.Stealth,
+                        BowToBeamRatio = 0.14f,
+                        SternToBowMult = 1.25f,
+                        BeamFlashBoost = 0.25f,
+                        MaxDamageRcsMult = 4.0f
+                    };
+                }
+                else if (profile.VanillaMaxRcs <= 1500f && profile.VesselDisplacement >= 3000f)
+                {
+                    rule = new VesselProfileRule
+                    {
+                        StealthTier = VesselStealthTier.ReducedLO,
+                        BowToBeamRatio = 0.18f,
+                        SternToBowMult = 1.25f,
+                        BeamFlashBoost = 0.20f,
+                        MaxDamageRcsMult = 2.5f
+                    };
+                }
+                else
+                {
+                    rule = new VesselProfileRule
+                    {
+                        StealthTier = VesselStealthTier.Conventional,
+                        BowToBeamRatio = 0.22f,
+                        SternToBowMult = 1.20f,
+                        BeamFlashBoost = 0.15f,
+                        MaxDamageRcsMult = 1.35f
+                    };
+                }
+            }
+
+            profile.VesselTier = rule.StealthTier;
+            profile.IsStealthAirframe = rule.StealthTier == VesselStealthTier.Stealth;
+            profile.VesselSternMult = rule.SternToBowMult;
+            profile.VesselBeamFlashBoost = rule.BeamFlashBoost;
+            profile.VesselMaxDamageMult = rule.MaxDamageRcsMult;
+
+            bool missingAreas = sd._frontalAreaM2 <= 0f || sd._sideAreaM2 <= 0f;
+            float curatedBow = Mathf.Max(1e-4f, profile.VanillaMaxRcs * rule.BowToBeamRatio);
+            if (missingAreas || profile.VanillaMinRcs >= profile.VanillaMaxRcs * 0.45f)
+            {
+                profile.VesselBowRcs = Mathf.Min(profile.VanillaMinRcs, curatedBow);
+                profile.VesselBowFixApplied = profile.VesselBowRcs < profile.VanillaMinRcs * 0.99f;
+            }
+            else
+            {
+                profile.VesselBowRcs = profile.VanillaMinRcs;
+                profile.VesselBowFixApplied = false;
+            }
+        }
+
+        private static float EvaluateVesselDamageAndFires(
+            Vessel vessel,
+            UnitRcsProfile profile,
+            out float integrityPct,
+            out int activeFiresCount,
+            out float fireSeverity,
+            out bool isSinking)
+        {
+            integrityPct = 100f;
+            activeFiresCount = 0;
+            fireSeverity = 0f;
+            isSinking = false;
+
+            if (DynamicRcsConfig.EnableVesselDamageAndFireRcs?.Value == false)
+                return 1.0f;
+
+            Compartments c = vessel._compartments;
+            if (c == null)
+                return 1.0f;
+
+            isSinking = c._isSinking;
+
+            float integrityFrac = 1.0f;
+            if (c._maxTotalIntegrity > 1.5f && c.TotalIntegrity > 1.5f)
+            {
+                integrityFrac = Mathf.Clamp01(c.TotalIntegrity / c._maxTotalIntegrity);
+                integrityPct = integrityFrac * 100f;
+            }
+            else if (c.IntegrityPercentage > 1.5f)
+            {
+                integrityFrac = Mathf.Clamp01(c.IntegrityPercentage * 0.01f);
+                integrityPct = integrityFrac * 100f;
+            }
+
+            float damageFrac = Mathf.Clamp01(1.0f - integrityFrac);
+
+            if (c._currentFires != null)
+            {
+                float fireSum = 0f;
+                for (int i = 0; i < c._currentFires.Length; i++)
+                {
+                    DamageValues.FireType ft = c._currentFires[i];
+                    if (ft == DamageValues.FireType.No)
+                        continue;
+
+                    activeFiresCount++;
+                    if (ft == DamageValues.FireType.Severe)
+                        fireSum += 1.0f;
+                    else if (ft == DamageValues.FireType.Moderate)
+                        fireSum += 0.60f;
+                    else
+                        fireSum += 0.25f;
+                }
+
+                float denom = Mathf.Max(1.0f, c._currentFires.Length * 0.65f);
+                fireSeverity = Mathf.Clamp01(fireSum / denom);
+            }
+
+            float degrade01 = Mathf.Clamp01(damageFrac * 0.70f + fireSeverity * 0.55f);
+            if (isSinking)
+            {
+                degrade01 = Mathf.Max(degrade01, 0.85f);
+            }
+
+            if (degrade01 <= 0.001f)
+                return 1.0f;
+
+            float severityScale = Mathf.Clamp(DynamicRcsConfig.VesselDamageSeverityMultiplier?.Value ?? 1.0f, 0f, 3.0f);
+            return 1.0f + (Mathf.Max(1.0f, profile.VesselMaxDamageMult) - 1.0f) * degrade01 * severityScale;
+        }
+
+        private static float EvaluateVesselCoreRcs(
+            Vessel vessel,
+            UnitRcsProfile profile,
+            Vector3 receiverPos,
+            float vanillaAspectRcs,
+            out float azDeg,
+            out bool isRear,
+            out float integrityPct,
+            out int activeFiresCount,
+            out float fireSeverity,
+            out float damageMult,
+            out bool isSinking)
+        {
+            Transform t = vessel.getTransform();
+            Vector3 toTarget = t.position - receiverPos;
+            Vector3 dirXZ = new Vector3(toTarget.x, 0f, toTarget.z);
+            float dirLenSq = dirXZ.sqrMagnitude;
+            Vector3 fwdXZ = new Vector3(t.forward.x, 0f, t.forward.z);
+            float fwdLenSq = fwdXZ.sqrMagnitude;
+
+            Vector3 dirN = dirLenSq > 1e-8f ? dirXZ / Mathf.Sqrt(dirLenSq) : Vector3.forward;
+            Vector3 fwdN = fwdLenSq > 1e-8f ? fwdXZ / Mathf.Sqrt(fwdLenSq) : Vector3.forward;
+
+            float horizFwdDot = Mathf.Clamp(Vector3.Dot(dirN, fwdN), -1f, 1f);
+            float absFwd = Mathf.Abs(horizFwdDot);
+            azDeg = Mathf.Acos(absFwd) * Mathf.Rad2Deg;
+            isRear = horizFwdDot > 0f;
+
+            float intactRcs;
+            if (DynamicRcsConfig.EnableVesselAspectRealism?.Value != false)
+            {
+                float bowOrStern = isRear
+                    ? Mathf.Lerp(profile.VesselBowRcs, profile.VesselBowRcs * profile.VesselSternMult, horizFwdDot * horizFwdDot)
+                    : profile.VesselBowRcs;
+
+                float tAz = 1f - absFwd;
+                float sinAz = Mathf.Sqrt(Mathf.Max(0f, 1f - absFwd * absFwd));
+                float sin2 = sinAz * sinAz;
+                float beamFlash = 1f + profile.VesselBeamFlashBoost * (sin2 * sin2 * sin2);
+                intactRcs = Mathf.Lerp(bowOrStern, profile.VesselBroadsideRcs, tAz) * beamFlash;
+            }
+            else
+            {
+                intactRcs = vanillaAspectRcs > 1e-6f
+                    ? vanillaAspectRcs
+                    : Mathf.Lerp(profile.VanillaMinRcs, profile.VanillaMaxRcs, 1f - absFwd);
+            }
+
+            damageMult = EvaluateVesselDamageAndFires(
+                vessel,
+                profile,
+                out integrityPct,
+                out activeFiresCount,
+                out fireSeverity,
+                out isSinking);
+
+            return intactRcs;
+        }
+
+        private static float EvaluateVesselRcs(
+            Vessel vessel,
+            Vector3 trueSensorPos,
+            float incomingRcs,
+            float vanillaAspectRcs,
+            string evalSource,
+            ObjectBase observerUnit)
+        {
+            if (!Profiles.TryGetValue(vessel.UniqueID, out UnitRcsProfile profile))
+            {
+                RecomputeVesselProfile(vessel);
+                if (!Profiles.TryGetValue(vessel.UniqueID, out profile))
+                    return incomingRcs;
+            }
+
+            float bandFactor = 1.0f;
+            if (vanillaAspectRcs > 1e-6f && incomingRcs > 0f)
+            {
+                bandFactor = Mathf.Clamp(incomingRcs / vanillaAspectRcs, 0.01f, 10000f);
+            }
+
+            float intactRcs = EvaluateVesselCoreRcs(
+                vessel,
+                profile,
+                trueSensorPos,
+                vanillaAspectRcs,
+                out float azDeg,
+                out bool isRear,
+                out float integrityPct,
+                out int activeFiresCount,
+                out float fireSeverity,
+                out float damageMult,
+                out bool isSinking);
+
+            float damageAddedRcs = intactRcs * Mathf.Max(0f, damageMult - 1.0f);
+            float finalRcs = Mathf.Max(1e-6f, intactRcs * bandFactor + damageAddedRcs);
+
+            if (ShouldRecordTelemetry(profile, vessel, observerUnit, out bool isFriendly))
+            {
+                profile.LastEvalTime = GameTime.missionElapsedTime;
+                profile.LastObserverUnit = observerUnit;
+                profile.LastHitWasFriendly = isFriendly;
+                profile.LastVanillaAspectRcs = vanillaAspectRcs > 1e-6f
+                    ? vanillaAspectRcs
+                    : Mathf.Lerp(profile.VanillaMinRcs, profile.VanillaMaxRcs, 1f - Mathf.Cos(azDeg * Mathf.Deg2Rad));
+                profile.LastIncomingRcs = incomingRcs;
+                profile.LastBandFactor = bandFactor;
+                profile.LastFinalRcs = finalRcs;
+                profile.LastAzimuthDeg = azDeg;
+                profile.LastBankOrElevDeg = 0f;
+                profile.LastHitWasRear = isRear;
+                profile.LastVesselIntegrityPct = integrityPct;
+                profile.LastVesselFiresCount = activeFiresCount;
+                profile.LastVesselFireSeverity = fireSeverity;
+                profile.LastVesselDamageMult = damageMult;
+                profile.LastVesselSinking = isSinking;
+                profile.LastEvalSource = evalSource ?? "Radar";
+            }
+
+            return finalRcs;
+        }
+
+        private static bool GetDynamicVesselBoundsForEg(
+            Vessel vessel,
+            ObjectBase observerUnit,
+            Vector3 receiverPos,
+            out double rcsMin,
+            out double rcsMax)
+        {
+            rcsMin = 0.0;
+            rcsMax = 0.0;
+
+            if (!Profiles.TryGetValue(vessel.UniqueID, out UnitRcsProfile profile))
+            {
+                RecomputeVesselProfile(vessel);
+                if (!Profiles.TryGetValue(vessel.UniqueID, out profile))
+                    return false;
+            }
+
+            float intactRcs = EvaluateVesselCoreRcs(
+                vessel,
+                profile,
+                receiverPos,
+                profile.VanillaMaxRcs,
+                out float azDeg,
+                out bool isRear,
+                out float integrityPct,
+                out int activeFiresCount,
+                out float fireSeverity,
+                out float damageMult,
+                out bool isSinking);
+
+            float finalRcs = Mathf.Max(1e-6f, intactRcs * damageMult);
+
+            // Feed exact horizontal-plane RCS as both min & max so EG's 3D kernel cannot distort ship aspect during look-down
+            rcsMin = finalRcs;
+            rcsMax = finalRcs;
+
+            if (ShouldRecordTelemetry(profile, vessel, observerUnit, out bool isFriendly))
+            {
+                float sinAz = Mathf.Sin(azDeg * Mathf.Deg2Rad);
+                profile.LastEvalTime = GameTime.missionElapsedTime;
+                profile.LastObserverUnit = observerUnit;
+                profile.LastHitWasFriendly = isFriendly;
+                profile.LastVanillaAspectRcs = Mathf.Max(1e-6f, Mathf.Lerp(profile.VanillaMinRcs, profile.VanillaMaxRcs, sinAz));
+                profile.LastIncomingRcs = profile.VanillaMaxRcs;
+                profile.LastBandFactor = 1.0f;
+                profile.LastFinalRcs = finalRcs;
+                profile.LastAzimuthDeg = azDeg;
+                profile.LastBankOrElevDeg = 0f;
+                profile.LastHitWasRear = isRear;
+                profile.LastVesselIntegrityPct = integrityPct;
+                profile.LastVesselFiresCount = activeFiresCount;
+                profile.LastVesselFireSeverity = fireSeverity;
+                profile.LastVesselDamageMult = damageMult;
+                profile.LastVesselSinking = isSinking;
+                profile.LastEvalSource = "EG Radar/Seeker";
+            }
+
+            return true;
         }
     }
 }

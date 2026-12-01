@@ -36,14 +36,56 @@ namespace DynamicRcsMod.Core
         public string Notes;
     }
 
+    internal enum MissilePropulsionClass
+    {
+        SolidRocket,
+        DualPulseOrRamjet,
+        TurbojetCruise,
+        StealthTurbojetCruise,
+        BallisticOrHypersonic,
+        GlideUnpowered
+    }
+
+    internal struct MissileProfileRule
+    {
+        public string Pattern;
+        public MatchMode Mode;
+        public MissilePropulsionClass PropulsionClass;
+        public float BoostPlumeMult;
+        public float SustainerPlumeMult;
+        public float MaxBoostSeconds;
+        public string Notes;
+    }
+
+    internal enum VesselStealthTier
+    {
+        Stealth,
+        ReducedLO,
+        Conventional
+    }
+
+    internal struct VesselProfileRule
+    {
+        public string Pattern;
+        public MatchMode Mode;
+        public VesselStealthTier StealthTier;
+        public float BowToBeamRatio;
+        public float SternToBowMult;
+        public float BeamFlashBoost;
+        public float MaxDamageRcsMult;
+        public string Notes;
+    }
+
     /// <summary>
-    /// Loads and queries curated aircraft clean-airframe baselines and external store/pylon RCS profiles
+    /// Loads and queries curated aircraft, store/pylon, missile plume, and vessel RCS profiles
     /// from <c>rcs_tables/*.csv</c> with built-in defaults so standalone DLL installs work out of the box.
     /// </summary>
     internal static class RcsTables
     {
         private static readonly List<AircraftBaselineRule> AircraftRules = new List<AircraftBaselineRule>(64);
         private static readonly List<StoreProfileRule> StoreRules = new List<StoreProfileRule>(64);
+        private static readonly List<MissileProfileRule> MissileRules = new List<MissileProfileRule>(64);
+        private static readonly List<VesselProfileRule> VesselRules = new List<VesselProfileRule>(64);
         private static bool _initialized;
 
         public static void Initialize(string assemblyDir)
@@ -54,9 +96,13 @@ namespace DynamicRcsMod.Core
             _initialized = true;
             AircraftRules.Clear();
             StoreRules.Clear();
+            MissileRules.Clear();
+            VesselRules.Clear();
 
             SeedDefaultAircraftRules();
             SeedDefaultStoreRules();
+            SeedDefaultMissileRules();
+            SeedDefaultVesselRules();
 
             if (string.IsNullOrEmpty(assemblyDir))
                 return;
@@ -75,8 +121,16 @@ namespace DynamicRcsMod.Core
             if (File.Exists(storeCsv))
                 LoadStoreCsv(storeCsv);
 
+            string missileCsv = Path.Combine(tableDir, "missile_rcs_profiles.csv");
+            if (File.Exists(missileCsv))
+                LoadMissileCsv(missileCsv);
+
+            string vesselCsv = Path.Combine(tableDir, "vessel_rcs_profiles.csv");
+            if (File.Exists(vesselCsv))
+                LoadVesselCsv(vesselCsv);
+
             DynamicRcsPlugin.Log?.LogInfo(
-                $"[DynamicRCS] Loaded {AircraftRules.Count} aircraft baseline rules and {StoreRules.Count} store/pylon rules from '{tableDir}'.");
+                $"[DynamicRCS] Loaded {AircraftRules.Count} aircraft, {StoreRules.Count} store, {MissileRules.Count} missile, {VesselRules.Count} vessel rules from '{tableDir}'.");
         }
 
         public static bool TryResolveAircraftBaseline(string iniName, out AircraftBaselineRule best)
@@ -119,6 +173,60 @@ namespace DynamicRcsMod.Core
             for (int i = 0; i < StoreRules.Count; i++)
             {
                 StoreProfileRule rule = StoreRules[i];
+                if (!Matches(key, rule.Pattern, rule.Mode, out int score))
+                    continue;
+
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = rule;
+                    found = true;
+                }
+            }
+
+            return found;
+        }
+
+        public static bool TryResolveMissileProfile(string ammoName, out MissileProfileRule best)
+        {
+            best = default;
+            if (string.IsNullOrEmpty(ammoName))
+                return false;
+
+            string key = ammoName.Trim().ToLowerInvariant();
+            int bestScore = -1;
+            bool found = false;
+
+            for (int i = 0; i < MissileRules.Count; i++)
+            {
+                MissileProfileRule rule = MissileRules[i];
+                if (!Matches(key, rule.Pattern, rule.Mode, out int score))
+                    continue;
+
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = rule;
+                    found = true;
+                }
+            }
+
+            return found;
+        }
+
+        public static bool TryResolveVesselProfile(string iniName, out VesselProfileRule best)
+        {
+            best = default;
+            if (string.IsNullOrEmpty(iniName))
+                return false;
+
+            string key = iniName.Trim().ToLowerInvariant();
+            int bestScore = -1;
+            bool found = false;
+
+            for (int i = 0; i < VesselRules.Count; i++)
+            {
+                VesselProfileRule rule = VesselRules[i];
                 if (!Matches(key, rule.Pattern, rule.Mode, out int score))
                     continue;
 
@@ -422,6 +530,179 @@ namespace DynamicRcsMod.Core
             Add("yj-83", MatchMode.Contains, "AShM", 0.22f, 0.75f, 0.22f, false);
             Add("kh-31", MatchMode.Contains, "Supersonic AGM", 0.22f, 0.75f, 0.22f, false);
             Add("kh-59", MatchMode.Contains, "Heavy AGM", 0.26f, 0.88f, 0.24f, false);
+        }
+
+        private static void LoadMissileCsv(string path)
+        {
+            try
+            {
+                string[] lines = File.ReadAllLines(path);
+                List<MissileProfileRule> parsed = new List<MissileProfileRule>(lines.Length);
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string line = lines[i].Trim();
+                    if (line.Length == 0 || line[0] == '#' || line.StartsWith("Pattern,", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    string[] cols = line.Split(',');
+                    if (cols.Length < 6)
+                        continue;
+
+                    if (!Enum.TryParse(cols[2].Trim(), ignoreCase: true, out MissilePropulsionClass prop) ||
+                        !TryParseFloat(cols[3], out float boostMult) ||
+                        !TryParseFloat(cols[4], out float sustMult) ||
+                        !TryParseFloat(cols[5], out float maxBoostSec))
+                        continue;
+
+                    parsed.Add(new MissileProfileRule
+                    {
+                        Pattern = cols[0].Trim().ToLowerInvariant(),
+                        Mode = ParseMatchMode(cols[1]),
+                        PropulsionClass = prop,
+                        BoostPlumeMult = boostMult,
+                        SustainerPlumeMult = sustMult,
+                        MaxBoostSeconds = maxBoostSec,
+                        Notes = cols.Length > 6 ? cols[6].Trim() : string.Empty
+                    });
+                }
+
+                if (parsed.Count > 0)
+                {
+                    MissileRules.Clear();
+                    MissileRules.AddRange(parsed);
+                }
+            }
+            catch (Exception ex)
+            {
+                DynamicRcsPlugin.Log?.LogWarning($"[DynamicRCS] Failed reading '{path}': {ex.Message} — keeping built-in missile defaults.");
+            }
+        }
+
+        private static void LoadVesselCsv(string path)
+        {
+            try
+            {
+                string[] lines = File.ReadAllLines(path);
+                List<VesselProfileRule> parsed = new List<VesselProfileRule>(lines.Length);
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string line = lines[i].Trim();
+                    if (line.Length == 0 || line[0] == '#' || line.StartsWith("Pattern,", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    string[] cols = line.Split(',');
+                    if (cols.Length < 7)
+                        continue;
+
+                    if (!Enum.TryParse(cols[2].Trim(), ignoreCase: true, out VesselStealthTier tier) ||
+                        !TryParseFloat(cols[3], out float bowRatio) ||
+                        !TryParseFloat(cols[4], out float sternMult) ||
+                        !TryParseFloat(cols[5], out float beamFlash) ||
+                        !TryParseFloat(cols[6], out float maxDmg))
+                        continue;
+
+                    parsed.Add(new VesselProfileRule
+                    {
+                        Pattern = cols[0].Trim().ToLowerInvariant(),
+                        Mode = ParseMatchMode(cols[1]),
+                        StealthTier = tier,
+                        BowToBeamRatio = bowRatio,
+                        SternToBowMult = sternMult,
+                        BeamFlashBoost = beamFlash,
+                        MaxDamageRcsMult = maxDmg,
+                        Notes = cols.Length > 7 ? cols[7].Trim() : string.Empty
+                    });
+                }
+
+                if (parsed.Count > 0)
+                {
+                    VesselRules.Clear();
+                    VesselRules.AddRange(parsed);
+                }
+            }
+            catch (Exception ex)
+            {
+                DynamicRcsPlugin.Log?.LogWarning($"[DynamicRCS] Failed reading '{path}': {ex.Message} — keeping built-in vessel defaults.");
+            }
+        }
+
+        private static void SeedDefaultMissileRules()
+        {
+            void Add(string pat, MissilePropulsionClass prop, float boost, float sust, float maxBoost)
+            {
+                MissileRules.Add(new MissileProfileRule
+                {
+                    Pattern = pat,
+                    Mode = MatchMode.Contains,
+                    PropulsionClass = prop,
+                    BoostPlumeMult = boost,
+                    SustainerPlumeMult = sust,
+                    MaxBoostSeconds = maxBoost,
+                    Notes = "Built-in"
+                });
+            }
+
+            // Stealth turbojet cruise missiles
+            foreach (string p in new[] { "agm-158", "lrasm", "jassm", "jsm", "rgm-184", "nsm", "scalp", "storm_shadow", "kepd", "yj-18c" })
+                Add(p, MissilePropulsionClass.StealthTurbojetCruise, 1.8f, 1.0f, 5.0f);
+
+            // Conventional turbojet cruise missiles
+            foreach (string p in new[] { "rgm-84", "agm-84", "ugm-84", "rgm-109", "ugm-109", "bgm-109", "agm-86", "3m14", "cj-10", "yj-83", "yj-62", "kh-35", "3m24", "otomat", "mm-38", "am-39", "sm-39", "mm-40", "exocet", "penguin", "agm-119", "asm-1", "asm-2", "type_12", "ssm-700", "ssm-750" })
+                Add(p, MissilePropulsionClass.TurbojetCruise, 2.2f, 1.0f, 6.0f);
+
+            // Dual-pulse & ramjet missiles
+            foreach (string p in new[] { "meteor", "pl-15", "pl-17", "r-77m", "r-77-pd", "aim-260", "yj-12", "yj-18", "3m54", "3m55", "ss-n-26", "ss-n-22", "p-270", "kh-31", "asmp", "brahmos", "ss-n-19", "ss-n-12" })
+                Add(p, MissilePropulsionClass.DualPulseOrRamjet, 3.0f, 1.8f, 0f);
+
+            // Ballistic / hypersonic
+            foreach (string p in new[] { "yj-17", "yj-20", "yj-21", "3m22", "zirkon", "cm-401", "cm401", "df-21", "df-26", "kinzhal" })
+                Add(p, MissilePropulsionClass.BallisticOrHypersonic, 3.5f, 2.2f, 0f);
+
+            // Unpowered glide munitions
+            foreach (string p in new[] { "gbu-39", "gbu-53", "agm-154", "jsow", "gbu-" })
+                Add(p, MissilePropulsionClass.GlideUnpowered, 1.0f, 1.0f, 0f);
+        }
+
+        private static void SeedDefaultVesselRules()
+        {
+            void Add(string pat, VesselStealthTier tier, float bowRatio, float sternMult, float beamFlash, float maxDmg)
+            {
+                VesselRules.Add(new VesselProfileRule
+                {
+                    Pattern = pat,
+                    Mode = MatchMode.Contains,
+                    StealthTier = tier,
+                    BowToBeamRatio = bowRatio,
+                    SternToBowMult = sternMult,
+                    BeamFlashBoost = beamFlash,
+                    MaxDamageRcsMult = maxDmg,
+                    Notes = "Built-in"
+                });
+            }
+
+            // Stealth warships
+            Add("zumwalt", VesselStealthTier.Stealth, 0.10f, 1.25f, 0.28f, 5.0f);
+            Add("ddg_1000", VesselStealthTier.Stealth, 0.10f, 1.25f, 0.28f, 5.0f);
+            Add("ddg-1000", VesselStealthTier.Stealth, 0.10f, 1.25f, 0.28f, 5.0f);
+            Add("visby", VesselStealthTier.Stealth, 0.10f, 1.25f, 0.28f, 4.8f);
+            Add("mogami", VesselStealthTier.Stealth, 0.13f, 1.25f, 0.25f, 4.2f);
+            Add("aquitaine", VesselStealthTier.Stealth, 0.14f, 1.25f, 0.25f, 4.0f);
+            Add("fremm", VesselStealthTier.Stealth, 0.14f, 1.25f, 0.25f, 4.0f);
+            Add("fdi", VesselStealthTier.Stealth, 0.13f, 1.25f, 0.25f, 4.2f);
+            Add("ronarc", VesselStealthTier.Stealth, 0.13f, 1.25f, 0.25f, 4.2f);
+            Add("lafayette", VesselStealthTier.Stealth, 0.15f, 1.25f, 0.22f, 3.8f);
+            Add("formidable", VesselStealthTier.Stealth, 0.14f, 1.25f, 0.24f, 4.0f);
+            Add("skjold", VesselStealthTier.Stealth, 0.11f, 1.25f, 0.25f, 4.5f);
+            Add("type_022", VesselStealthTier.Stealth, 0.12f, 1.25f, 0.25f, 4.2f);
+            Add("houbei", VesselStealthTier.Stealth, 0.12f, 1.25f, 0.25f, 4.2f);
+
+            // Reduced-LO warships
+            foreach (string p in new[] { "type_055", "type_054", "type_052d", "type_052c", "22350", "gorshkov", "20380", "20385", "20386", "type_45", "daring", "type_26", "horizon", "orizzonte", "ppa", "f125", "f124", "sachsen", "de_zeven", "iver_huitfeldt", "burke", "hobart", "maya", "atago", "sejong", "constellation", "ddx", "holland", "anzac", "kdx", "hdf-3600", "ocean-4300" })
+                Add(p, VesselStealthTier.ReducedLO, 0.16f, 1.25f, 0.20f, 2.6f);
+
+            // Conventional warships
+            foreach (string p in new[] { "ticonderoga", "bunker_hill", "spruance", "kidd", "adams", "perry", "knox", "iowa", "kirov", "nakhimov", "slava", "sovremenny", "udaloy", "kiev", "kuznetsov", "nimitz", "enterprise", "forrestal", "kitty_hawk", "tarawa", "type_001", "type_003", "charles-de-gaulle" })
+                Add(p, VesselStealthTier.Conventional, 0.22f, 1.20f, 0.15f, 1.35f);
         }
     }
 }

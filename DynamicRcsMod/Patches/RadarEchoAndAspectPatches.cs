@@ -104,7 +104,7 @@ namespace DynamicRcsMod.Patches
                 if (DynamicRcsConfig.EnableMod?.Value == false)
                     return;
 
-                if (!(targetObject is Aircraft || targetObject is Helicopter))
+                if (!(targetObject is Aircraft || targetObject is Helicopter || targetObject is Missile || targetObject is Vessel))
                     return;
 
                 if (targetObject._type == ObjectBase.ObjectType.Chaff ||

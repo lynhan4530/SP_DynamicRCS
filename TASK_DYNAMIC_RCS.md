@@ -1,6 +1,6 @@
 # Source of Truth (v2.0): Dynamic Radar Cross Section (`SP_DynamicRCS`) — Architecture, Audit & Implementation Blueprint
 
-> **Status**: Decisions 1–6 **LOCKED (Approved)** + Verified Against Live Assembly — **Phase 1 Implementation Active**  
+> **Status**: **Phase 1 & Phase 2 Implemented (`v0.2.0`)** — Aircraft, Helicopters, Missiles, and Surface Vessels Active  
 > **Target Project**: `SP_DynamicRCS` (Standalone BepInEx + Anchor Chain Mod, zero `.ini` overrides)  
 > **Target Game**: *Sea Power: Naval Combat in the Missile Age* (`Seapower-Scripts.dll`, Unity 2022.3 Mono, .NET Standard 2.1, BepInEx 5.4.21, Harmony 2.2)  
 > **Supersedes**: `G:\Project\CEC_mod\TASK_DYNAMIC_RCS.md` (v1.0 draft)  
@@ -151,6 +151,12 @@ All 6 design choices were confirmed by the user (agreeing with all recommendatio
 - **Decision 4 (Cross-Mod Interop):** **Option A (Approved)** — Non-mutating `_sensorData` (protects *Pacific 2027* `BandRcsPatch` and `ActiveRadarSeeker._sizeGate`), additive band-factor extraction at `Priority.Last`, plus zero-dependency reflection bridge `EgBridge` for *ExtendedGuidance* `Runtime.MakeEcho`.
 - **Decision 5 (3D Aspect Envelope):** **Option A (Approved)** — Platform-specific 3D aspect: Aircraft/Helicopters blend azimuth, smooth wing-planform roll/elevation glint above `25°`, and rear-quarter exhaust multiplier (`1.8x`); Ships stay horizontal-only; Missiles/Chaff/Submarines remain untouched in Phase 1.
 - **Decision 6 (FCR Aspect & F10 Diagnostics):** **Option A (Approved)** — Enable FCR aspect realism by default (with BepInEx config toggle), covering both `Targeting` FCRs and multifunction/AESA launch checks, plus a `Ctrl+Shift+F10` / F10 Developer Menu diagnostic overlay.
+
+### Phase 2 Locked Design Decisions (`v0.2.0` — Approved by User)
+- **Decision P2-1 (Missile Motor Plumes):** Physics-calibrated aspect-dependent exhaust plume (`+3` to `+6 dBsm`, `~2.8×–3.5×` side/rear during solid-rocket/ramjet/hypersonic boost, `~1.7×–2.2×` during sustainer, `1.0×` unpowered coast; subsonic stealth/turbojet cruise missiles only plume during brief surface-launch booster burn and stay unplumed in turbojet cruise).
+- **Decision P2-2 (Surface Ship Aspect):** Preserve vanilla/Workshop broadside `_maxRCS`, fix missing `0.5×` bow ratios on stealth/modern warships via [vessel_rcs_profiles.csv](file:///G:/Project/SP_DynamicRCS/data/rcs_tables/vessel_rcs_profiles.csv), lock ship aspect strictly to the horizontal XZ plane (eliminating AWACS look-down distortion), and add `sin^6(az)` broadside flash + stern asymmetry.
+- **Decision P2-3 (Ship Battle Damage & Fires):** Stealth-sensitive degradation from live `Vessel._compartments` (`TotalIntegrity`, `IntegrityPercentage`, `_currentFires`, `_isSinking`): `Stealth` up to `3.8×–5.0×`, `ReducedLO` up to `2.1×–3.0×`, `Conventional` up to `1.30×–1.35×`.
+- **Decision P2-4 (Multi-Domain F10 Inspector & Test Missions):** Expanded `Ctrl+Shift+F10` overlay with Air/Ships/Missiles quick-pick tabs, live Phase 2 toggles, and playable `TC-06` & `TC-07` missions.
 
 ---
 

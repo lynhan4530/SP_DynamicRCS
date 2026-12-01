@@ -1,0 +1,73 @@
+Pattern,MatchMode,StealthTier,BowToBeamRatio,SternToBowMult,BeamFlashBoost,MaxDamageRcsMult,Notes
+# Stealth Surface Combatants (VLO faceted hulls, enclosed masts, flush deck gear)
+zumwalt,Contains,Stealth,0.10,1.25,0.28,5.0,USS Zumwalt DDG-1000 tumblehome VLO hull
+ddg_1000,Contains,Stealth,0.10,1.25,0.28,5.0,DDG-1000 Zumwalt
+ddg-1000,Contains,Stealth,0.10,1.25,0.28,5.0,DDG-1000 Zumwalt
+visby,Contains,Stealth,0.10,1.25,0.28,4.8,Visby-class VLO corvette
+mogami,Contains,Stealth,0.13,1.25,0.25,4.2,Mogami-class FFM stealth frigate
+aquitaine,Contains,Stealth,0.14,1.25,0.25,4.0,Aquitaine-class FREMM stealth frigate
+fremm,Contains,Stealth,0.14,1.25,0.25,4.0,FREMM stealth frigate
+fdi,Contains,Stealth,0.13,1.25,0.25,4.2,Amiral Ronarc'h FDI stealth frigate
+ronarc,Contains,Stealth,0.13,1.25,0.25,4.2,FDI Amiral Ronarc'h
+lafayette,Contains,Stealth,0.15,1.25,0.22,3.8,La Fayette-class stealth frigate
+formidable,Contains,Stealth,0.14,1.25,0.24,4.0,Formidable-class stealth frigate
+skjold,Contains,Stealth,0.11,1.25,0.25,4.5,Skjold-class stealth corvette
+type_022,Contains,Stealth,0.12,1.25,0.25,4.2,Type 022 Houbei stealth missile boat
+houbei,Contains,Stealth,0.12,1.25,0.25,4.2,Type 022 Houbei
+# Reduced-LO Modern Surface Combatants (sloped hulls/superstructures, enclosed or semi-enclosed masts)
+type_055,Contains,ReducedLO,0.15,1.25,0.22,2.8,Type 055 Renhai-class large destroyer
+type_054,Contains,ReducedLO,0.16,1.25,0.20,2.6,Type 054A/B Jiangkai II/III frigate
+type_052d,Contains,ReducedLO,0.17,1.25,0.20,2.5,Type 052D Luyang III destroyer
+type_052c,Contains,ReducedLO,0.18,1.25,0.18,2.3,Type 052C Luyang II destroyer
+22350,Contains,ReducedLO,0.16,1.25,0.22,2.7,Project 22350 Admiral Gorshkov frigate
+gorshkov,Contains,ReducedLO,0.16,1.25,0.22,2.7,Project 22350 Admiral Gorshkov
+20380,Contains,ReducedLO,0.15,1.25,0.22,2.8,Project 20380 Steregushchiy corvette
+20385,Contains,ReducedLO,0.15,1.25,0.22,2.8,Project 20385 Gremyashchiy corvette
+20386,Contains,ReducedLO,0.14,1.25,0.22,3.0,Project 20386 stealth corvette
+type_45,Contains,ReducedLO,0.16,1.25,0.20,2.6,Type 45 Daring-class destroyer
+daring,Contains,ReducedLO,0.16,1.25,0.20,2.6,Type 45 Daring-class
+type_26,Contains,ReducedLO,0.15,1.25,0.22,2.7,Type 26 City-class frigate
+horizon,Contains,ReducedLO,0.16,1.25,0.20,2.6,Horizon / Orizzonte destroyer
+orizzonte,Contains,ReducedLO,0.16,1.25,0.20,2.6,Orizzonte destroyer
+ppa,Contains,ReducedLO,0.16,1.25,0.20,2.6,Thaon di Revel PPA
+f125,Contains,ReducedLO,0.16,1.25,0.20,2.6,F125 Baden-Württemberg frigate
+f124,Contains,ReducedLO,0.18,1.25,0.18,2.3,F124 Sachsen frigate
+sachsen,Contains,ReducedLO,0.18,1.25,0.18,2.3,F124 Sachsen frigate
+de_zeven,Contains,ReducedLO,0.17,1.25,0.20,2.4,De Zeven Provinciën frigate
+iver_huitfeldt,Contains,ReducedLO,0.17,1.25,0.20,2.5,Iver Huitfeldt-class frigate
+burke,Contains,ReducedLO,0.18,1.22,0.18,2.2,Arleigh Burke-class DDG
+hobart,Contains,ReducedLO,0.17,1.22,0.20,2.4,Hobart-class AWD
+maya,Contains,ReducedLO,0.17,1.22,0.20,2.4,Maya-class DDG
+atago,Contains,ReducedLO,0.18,1.22,0.18,2.3,Atago-class DDG
+sejong,Contains,ReducedLO,0.18,1.22,0.18,2.3,Sejong the Great-class DDG
+constellation,Contains,ReducedLO,0.15,1.25,0.22,2.7,Constellation-class FFG(X)
+ddx,Contains,ReducedLO,0.15,1.25,0.22,2.8,Italian DDX next-gen destroyer
+holland,Contains,ReducedLO,0.16,1.25,0.20,2.5,Holland-class OPV
+anzac,Contains,ReducedLO,0.19,1.22,0.18,2.1,ANZAC-class frigate
+kdx,Contains,ReducedLO,0.18,1.22,0.18,2.2,KDX-II/III destroyer
+hdf-3600,Contains,ReducedLO,0.17,1.25,0.20,2.4,HDF-3600 frigate
+ocean-4300,Contains,ReducedLO,0.16,1.25,0.20,2.5,Ocean-4300 frigate
+# Conventional Cold War & Non-LO Surface Combatants / Capital Ships
+ticonderoga,Contains,Conventional,0.20,1.20,0.15,1.35,Ticonderoga-class cruiser
+bunker_hill,Contains,Conventional,0.20,1.20,0.15,1.35,Ticonderoga VLS cruiser
+spruance,Contains,Conventional,0.20,1.20,0.15,1.35,Spruance-class destroyer
+kidd,Contains,Conventional,0.20,1.20,0.15,1.35,Kidd-class destroyer
+adams,Contains,Conventional,0.22,1.20,0.15,1.35,Charles F. Adams-class DDG
+perry,Contains,Conventional,0.22,1.20,0.15,1.35,Oliver Hazard Perry-class FFG
+knox,Contains,Conventional,0.22,1.20,0.15,1.35,Knox-class frigate
+iowa,Contains,Conventional,0.22,1.20,0.15,1.30,Iowa-class battleship
+kirov,Contains,Conventional,0.22,1.20,0.15,1.35,Project 1144 Kirov cruiser
+nakhimov,Contains,Conventional,0.22,1.20,0.15,1.35,Admiral Nakhimov cruiser
+slava,Contains,Conventional,0.20,1.20,0.15,1.35,Project 1164 Slava cruiser
+sovremenny,Contains,Conventional,0.22,1.20,0.15,1.35,Project 956 Sovremenny destroyer
+udaloy,Contains,Conventional,0.20,1.20,0.15,1.35,Project 1155 Udaloy destroyer
+kiev,Contains,Conventional,0.25,1.18,0.15,1.30,Kiev-class carrier
+kuznetsov,Contains,Conventional,0.25,1.18,0.15,1.30,Kuznetsov-class carrier
+nimitz,Contains,Conventional,0.28,1.15,0.15,1.30,Nimitz-class CVN
+enterprise,Contains,Conventional,0.28,1.15,0.15,1.30,Enterprise-class CVN
+forrestal,Contains,Conventional,0.28,1.15,0.15,1.30,Forrestal-class CV
+kitty_hawk,Contains,Conventional,0.28,1.15,0.15,1.30,Kitty Hawk-class CV
+tarawa,Contains,Conventional,0.26,1.18,0.15,1.30,Tarawa-class LHA
+type_001,Contains,Conventional,0.25,1.18,0.15,1.30,Type 001 Liaoning carrier
+type_003,Contains,Conventional,0.24,1.18,0.15,1.35,Type 003 Fujian carrier
+charles-de-gaulle,Contains,Conventional,0.24,1.18,0.15,1.35,Charles de Gaulle CVN
