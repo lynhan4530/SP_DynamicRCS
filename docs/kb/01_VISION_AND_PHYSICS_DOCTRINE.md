@@ -22,7 +22,7 @@ $$R_{\max} \propto \left(\frac{P_{\text{peak}} \cdot G^2 \cdot \lambda^2 \cdot \
 
 Key physical intuition:
 - Increasing $\sigma$ by **$16\times$ (+12 dBsm)** doubles radar detection range ($2.0\times$).
-- Increasing $\sigma$ from $0.001\,\text{m}^2$ (clean F-35) to $3.5\,\text{m}^2$ (Beast Mode with external racks & stores — **$3,500\times$ / +35.4 dBsm**) increases radar detection range by $(3500)^{0.25} \approx \mathbf{7.69\times}$ (e.g., from $\sim 16\text{ nmi}$ to $\sim 123\text{ nmi}$ horizon-permitting).
+- Increasing $\sigma$ from $0.001\,\text{m}^2$ (clean F-35) to $\sim 1.0\text{--}1.8\,\text{m}^2$ (Beast Mode with external racks & stores — **$1,000\text{--}1,800\times$ / +30.0–32.6 dBsm**) increases radar detection range by $(1000)^{0.25} \approx \mathbf{5.62\times}$ to $(1800)^{0.25} \approx \mathbf{6.51\times}$ (horizon-permitting).
 - Conversely, partial expenditure (e.g., dropping 2 of 4 external bombs) reduces total external RCS incrementally rather than back to clean stealth, because remaining stores and empty pylons still scatter radar energy.
 
 ---
@@ -34,7 +34,7 @@ Real-world aircraft RCS is **not** a simple arithmetic sum of isolated clean-spa
 
 1. **Pylon–Wing–Store Dihedral & Cavity Interference**:
    - Mounting an unshielded weapon or drop tank on an under-wing pylon creates sharp **$90^\circ$ dihedral and trihedral corner-reflector geometry** between the flat wing undersurface, the vertical pylon, sway braces, umbilical connectors, and the cylindrical store casing.
-   - Example: An AGM-158C LRASM (`usn_agm-158c-3.ini`, `RCS=0.0024`) or JSM (`0.00019`–`0.002`) is a stealthy airframe by itself, yet mounting it externally on an F-35 pylon exposes the non-LO pylon/rack hardware and wing-store corner junctions, raising aircraft RCS by **orders of magnitude more** than $0.0024\,\text{m}^2$!
+   - Example: An AGM-158C LRASM (`usn_agm-158c-3.ini`, `RCS=0.0024`) or JSM (`0.00019`–`0.002`) is a stealthy airframe by itself, yet mounting it externally on an F-35 pylon exposes the non-LO pylon/rack hardware and wing-store corner junctions, enforcing a per-station cavity floor (`PylonCavityFloor`) rather than allowing stealth missile skin values to under-predict external pylon returns. At broadside (`90°` beam), opposite-wing stations are fuselage-shadowed (`1.00 / 0.25 / 0.55 / 0.20 / 0.45 / 0.20`) so far-wing stores are not counted at full unoccluded beam RCS.
 2. **Empty Pylon / Rack Residual Signature**:
    - After bombs or missiles release, non-jettisonable pylons and ejector racks (`TER`, `BRU-61A`, wing rails) remain bolted to the wing. Even empty, these vertical leading edges and sway braces keep RCS well above a clean stealth airframe (`~0.1–0.6+ m²` vs `0.001 m²`). Only when pylons are physically omitted on clean loadouts (e.g., `SubmodelsToHide` hiding `wing_pyl_inner`, `wing_pyl_outer`, etc.) is the airframe truly clean.
 3. **4th-Generation Vanilla Baseline Warning**:

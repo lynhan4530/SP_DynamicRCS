@@ -15,8 +15,8 @@ All 5 test missions are saved in [tests/missions/](file:///G:/Project/SP_Dynamic
 | `F-35C #1` | `Strike` | Clean internal only | `External Stores (0 wpn, 0 pod/rack)`, `Visible Pylons (0)`, `Clean Nose=0.001 m²`. Remains invisible far longer than Beast Mode. |
 | `F-35C #2` | `StrikePrecision` | Internal `bru-61a` quad racks + GBU-53s | `Visible Pylons (0)` (`bru-61a` internal racks are **not** falsely counted as external pylons!). |
 | `F-35C #3` | `CAS` | Centerline `usn_f-35_gun_pod` | `External Stores (0 wpn, 1 pod/rack)`: `Nose=0.015 m²`, `Broad=0.06 m²`, `Visible Pylons (0)` (stealth pod does **not** trigger non-LO pylon cavity floor or `100 m²` bug). |
-| `F-35C #4` | `Default` | 6 internal AMRAAMs + 2 external wingtip AIM-9Xs | With `F-35B/C Sidewinder-Only Stealth Compromise` enabled (default): `External Stores (2 wpn, 0 pod/rack)` shows green `(F-35B/C Sidewinder Stealth Compromise active)`, `Nose=0 m² / Broad=0 m²`, `Visible Pylons (0)` (`0.001 m²` clean stealth). Uncheck that toggle in `Ctrl+Shift+F10` → flips live to `~0.24 m²` and leaves empty pylon floor after firing AIM-9Xs. |
-| `F-35C #5` | `AntiShipHeavy` | 4× external wing `JSM` + 2 internal | Large Beast-Mode signature (`External Stores` + pylon cavity ~`1.5–2.8 m²`), detected ~`6×–8×` farther than `F-35C #1`. Order it to attack the `Slava`: RCS drops step-by-step as JSMs launch, internal bay doors close ~`3s` after final internal release (no longer stuck open for 30s), and empty wing pylon floor (`~0.25 / 0.70 m²`) remains instead of dropping back to `0.001 m²`. |
+| `F-35C #4` | `Default` | 6 internal AMRAAMs + 2 external wingtip AIM-9Xs | With `F-35B/C Sidewinder-Only Stealth Compromise` enabled (default): `External Stores (2 wpn, 0 pod/rack)` shows green `(F-35B/C Sidewinder Stealth Compromise active)`, `Nose=0 m² / Broad=0 m²`, `Visible Pylons (0)` (`0.001 m²` clean stealth). Uncheck that toggle in `Ctrl+Shift+F10` → flips live to `~0.12 m²` nose / `~0.29 m²` broadside and leaves empty pylon floor (`~0.09 / 0.25 m²`) after firing AIM-9Xs. |
+| `F-35C #5` | `AntiShipHeavy` | 4× external wing `JSM` + 2 internal | Beast-Mode signature (`External Stores` `~0.61 m²` nose / `~1.06 m²` broadside), detected ~`5×–6×` farther than `F-35C #1`. Order it to attack the `Slava`: RCS drops step-by-step as JSMs launch, internal bay doors close ~`3s` after final internal release (no longer stuck open for 30s), and empty wing pylon floor (`~0.14–0.17 m²` nose / `~0.39–0.49 m²` broadside) remains instead of dropping back to `0.001 m²`. |
 
 ---
 
@@ -43,7 +43,7 @@ All 5 test missions are saved in [tests/missions/](file:///G:/Project/SP_Dynamic
 1. Select `F-15C (Ferry)`:
    - Confirm `Clean Baseline: Nose=3.5 m² | Broad=12 m²`.
    - Confirm the 3× `usaf_tank_610_f-15` drop tanks do **not** show `100 m²` (`Medium` trap defeated); each tank is ~`0.35 nose / 1.25 broad`.
-   - Use the unit's **Drop Fuel Tanks** command → `External Stores` drops to `0`, leaving only empty pylon floor (`~0.49 / 1.40 m²`).
+   - Use the unit's **Drop Fuel Tanks** command → `External Stores` drops to `0`, leaving only empty pylon floor (`~0.15 / 0.44 m²`).
 2. Select `F-15C (AirToAir)`:
    - Launch missiles in pairs → confirm `External Stores` drops step-by-step after each shot, and `Empty Floor` persists on the remaining pylons.
 3. Select `A-7E (StrikePrecision)`:

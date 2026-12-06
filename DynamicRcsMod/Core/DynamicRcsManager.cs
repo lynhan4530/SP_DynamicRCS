@@ -331,11 +331,9 @@ namespace DynamicRcsMod.Core
                         profile.InitialExternalStationCount = nonStealthExternalCount;
                 }
 
-                // Compute sub-linear external store sum + dihedral cavity scattering
+                // Compute sub-linear external store sum + per-station cavity floor + broadside fuselage shadowing
                 float extNoseSum = 0f;
                 float extBroadSum = 0f;
-                float mountedPylonFloorNose = 0f;
-                float mountedPylonFloorBroad = 0f;
 
                 // Sort descending by BroadsideRcs without LINQ so largest stores carry 1.0x weight
                 for (int a = 0; a < mountedExternalStores.Count - 1; a++)
@@ -354,15 +352,22 @@ namespace DynamicRcsMod.Core
                 for (int i = 0; i < mountedExternalStores.Count; i++)
                 {
                     StoreRcsEntry st = mountedExternalStores[i];
-                    float packing = i < 2 ? 1.0f : (i < 4 ? 0.85f : 0.72f);
-                    extNoseSum += st.NoseRcs * packing;
-                    extBroadSum += st.BroadsideRcs * packing;
+                    float nosePacking = i < 2 ? 1.0f : (i < 4 ? 0.85f : 0.72f);
+                    float broadPacking = i == 0 ? 1.00f
+                                       : (i == 1 ? 0.25f
+                                       : (i == 2 ? 0.55f
+                                       : (i == 3 ? 0.20f
+                                       : (i == 4 ? 0.45f : 0.20f))));
 
-                    if (!st.IsStealthPod)
-                    {
-                        mountedPylonFloorNose += st.PylonCavityFloor * 0.45f * packing;
-                        mountedPylonFloorBroad += st.PylonCavityFloor * 0.90f * packing;
-                    }
+                    float stationNose = st.IsStealthPod
+                        ? st.NoseRcs
+                        : Mathf.Max(st.NoseRcs, st.PylonCavityFloor * 0.45f);
+                    float stationBroad = st.IsStealthPod
+                        ? st.BroadsideRcs
+                        : Mathf.Max(st.BroadsideRcs, st.PylonCavityFloor * 0.90f);
+
+                    extNoseSum += stationNose * nosePacking;
+                    extBroadSum += stationBroad * broadPacking;
                 }
 
                 int visiblePylons = CountVisibleExternalPylons(unit, profile);
@@ -373,12 +378,17 @@ namespace DynamicRcsMod.Core
                 if (visiblePylons > 0 && profile.EmptyPylonPairRcs > 0f)
                 {
                     int pairCount = Mathf.Max(1, (visiblePylons + 1) / 2);
-                    emptyFloorBroad = pairCount * profile.EmptyPylonPairRcs;
+                    float pairWeightSum = 0f;
+                    for (int p = 0; p < pairCount; p++)
+                    {
+                        pairWeightSum += p == 0 ? 0.70f : (p == 1 ? 0.40f : 0.30f);
+                    }
+                    emptyFloorBroad = pairWeightSum * profile.EmptyPylonPairRcs;
                     emptyFloorNose = emptyFloorBroad * 0.35f;
                 }
 
-                profile.ExternalStoresNoseRcs = extNoseSum + mountedPylonFloorNose;
-                profile.ExternalStoresBroadsideRcs = extBroadSum + mountedPylonFloorBroad;
+                profile.ExternalStoresNoseRcs = extNoseSum;
+                profile.ExternalStoresBroadsideRcs = extBroadSum;
                 profile.EmptyPylonFloorNoseRcs = emptyFloorNose;
                 profile.EmptyPylonFloorBroadsideRcs = emptyFloorBroad;
             }

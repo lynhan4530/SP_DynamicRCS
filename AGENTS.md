@@ -40,12 +40,13 @@
 | Verified `Seapower-Scripts.dll` RCS pipeline (`SensorData`, `RCSValues`, `SensorUtils`, `RadarCalculator`, `WeaponSystemHardpoint`, `AircraftLoader`) | [02_GAME_ENGINE_RCS_REFERENCE.md](file:///G:/Project/SP_DynamicRCS/docs/kb/02_GAME_ENGINE_RCS_REFERENCE.md) |
 | Anchor Chain + BepInEx dual entry, *Pacific 2027* `BandRcsPatch`, *ExtendedGuidance* `MakeEcho`, *CecMod*, Workshop stealth INIs, F10 overlay | [03_ECOSYSTEM_AND_COMPATIBILITY.md](file:///G:/Project/SP_DynamicRCS/docs/kb/03_ECOSYSTEM_AND_COMPATIBILITY.md) |
 | `.csproj` / build commands, staging (`stage_workshop.ps1`), `Decompiler` CLI usage, zero-GC hot-loop rules | [04_WORKFLOWS_AND_BUILD_STANDARDS.md](file:///G:/Project/SP_DynamicRCS/docs/kb/04_WORKFLOWS_AND_BUILD_STANDARDS.md) |
+| Future Phase 3 CMO-style RCS (`A–D` vs `E–M` bands, 4-sector aspect tables, `dBsm`, War Thunder comparison, engine hooks) | [05_CMO_RCS_ARCHITECTURE_NOTES.md](file:///G:/Project/SP_DynamicRCS/docs/kb/05_CMO_RCS_ARCHITECTURE_NOTES.md) |
 | Vanilla + Workshop ship/aircraft/radar/missile inventory for building future RCS datasets | [data/reference_catalog/README.md](file:///G:/Project/SP_DynamicRCS/data/reference_catalog/README.md) |
 
 ## 5. Repository Quick Map
 
 - [TASK_DYNAMIC_RCS.md](file:///G:/Project/SP_DynamicRCS/TASK_DYNAMIC_RCS.md) — **Source of Truth** re-evaluated architectural blueprint & open design decisions (read before coding!)
-- `docs/kb/` — Current AI knowledge base (`01` through `04`)
+- `docs/kb/` — Current AI knowledge base (`01` through `05`)
 - `docs/reference_templates/` — Clean `.ref` boilerplate templates extracted from `CecMod` (`AnchorChainEntry.cs.ref`, `Plugin.cs.ref`, `CecMod.csproj.ref`, `stage_workshop.ps1.ref`, `_info.ini.ref`)
 - `data/reference_catalog/` — Vanilla + Workshop entity inventory CSVs (`03_Ships.csv`, `04_Aircraft.csv`, `05_Radars.csv`, `06_Missiles.csv`) copied from `CecMod` for entity ID cross-referencing
 - `scratch/` — Freshly decompiled live `Seapower-Scripts.dll` C# files (`live_*.cs`), `fork_BandRcsPatch.cs`, and `Decompiler/` source tool

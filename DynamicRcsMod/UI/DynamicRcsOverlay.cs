@@ -360,13 +360,13 @@ namespace DynamicRcsMod.UI
 
             GUILayout.Label($"<b>Unit:</b> {p.DisplayName} (<color=silver>{p.IniName}</color>)");
             GUILayout.Label($"<b>Loadout:</b> {p.LoadoutVariant}  |  <b>Class:</b> {stealthTag} ({baselineSource})");
-            GUILayout.Label($"<b>Vanilla INI RCS:</b> Min={p.VanillaMinRcs:0.####} m²  |  Max={p.VanillaMaxRcs:0.####} m²");
-            GUILayout.Label($"<b>Clean Baseline:</b> Nose={p.CleanNoseRcs:0.####} m²  |  Broad={p.CleanBroadsideRcs:0.####} m²  |  Tail×{p.TailAspectMultiplier:0.##}");
+            GUILayout.Label($"<b>Vanilla INI RCS:</b> Min={FormatRcs(p.VanillaMinRcs)} m²  |  Max={FormatRcs(p.VanillaMaxRcs)} m²");
+            GUILayout.Label($"<b>Clean Baseline:</b> Nose={FormatRcs(p.CleanNoseRcs)} m²  |  Broad={FormatRcs(p.CleanBroadsideRcs)} m²  |  Tail×{p.TailAspectMultiplier:0.##}");
             string extTag = (p.SidewinderStealthExceptionActive && p.MountedExternalWeaponCount > 0)
                 ? " <color=lime>(F-35B/C Sidewinder Stealth Compromise active)</color>"
                 : string.Empty;
-            GUILayout.Label($"<b>External Stores ({p.MountedExternalWeaponCount} wpn, {p.MountedExternalContainerCount} pod/rack):</b> Nose={p.ExternalStoresNoseRcs:0.###} m²  |  Broad={p.ExternalStoresBroadsideRcs:0.###} m²{extTag}");
-            GUILayout.Label($"<b>Visible Pylons ({p.VisibleExternalPylonCount}):</b> Empty Floor Nose={p.EmptyPylonFloorNoseRcs:0.###} m²  |  Broad={p.EmptyPylonFloorBroadsideRcs:0.###} m²");
+            GUILayout.Label($"<b>External Stores ({p.MountedExternalWeaponCount} wpn, {p.MountedExternalContainerCount} pod/rack):</b> Nose={FormatRcs(p.ExternalStoresNoseRcs)} m²  |  Broad={FormatRcs(p.ExternalStoresBroadsideRcs)} m²{extTag}");
+            GUILayout.Label($"<b>Visible Pylons ({p.VisibleExternalPylonCount}):</b> Empty Floor Nose={FormatRcs(p.EmptyPylonFloorNoseRcs)} m²  |  Broad={FormatRcs(p.EmptyPylonFloorBroadsideRcs)} m²");
 
             string bayStatus;
             if (p.InternalBaySystems.Length == 0)
@@ -409,7 +409,7 @@ namespace DynamicRcsMod.UI
             string ruleSource = p.UsedCuratedBaseline ? "Curated Table" : "Default Rule";
             GUILayout.Label($"<b>Missile:</b> {p.DisplayName} (<color=silver>{p.IniName}</color>)");
             GUILayout.Label($"<b>Propulsion:</b> {p.MissilePropulsion} ({ruleSource})");
-            GUILayout.Label($"<b>Vanilla INI RCS:</b> Min={p.VanillaMinRcs:0.####} m²  |  Max={p.VanillaMaxRcs:0.####} m²");
+            GUILayout.Label($"<b>Vanilla INI RCS:</b> Min={FormatRcs(p.VanillaMinRcs)} m²  |  Max={FormatRcs(p.VanillaMaxRcs)} m²");
 
             string motorState = p.LastMissileBurning
                 ? (p.LastMissileInBoost
@@ -430,9 +430,9 @@ namespace DynamicRcsMod.UI
 
             GUILayout.Label($"<b>Vessel:</b> {p.DisplayName} (<color=silver>{p.IniName}</color>)");
             GUILayout.Label($"<b>Tier:</b> {tierColor} ({ruleSource})  |  <b>Displacement:</b> {p.VesselDisplacement:0} t");
-            GUILayout.Label($"<b>Vanilla INI RCS:</b> Min={p.VanillaMinRcs:0.##} m²  |  Max={p.VanillaMaxRcs:0.##} m²");
+            GUILayout.Label($"<b>Vanilla INI RCS:</b> Min={FormatRcs(p.VanillaMinRcs)} m²  |  Max={FormatRcs(p.VanillaMaxRcs)} m²");
             string bowTag = p.VesselBowFixApplied ? " <color=lime>(2:1 Workshop fix)</color>" : string.Empty;
-            GUILayout.Label($"<b>Hull Envelope:</b> Bow={p.VesselBowRcs:0.##} m²{bowTag}  |  Stern×{p.VesselSternMult:0.##}  |  Broad={p.VesselBroadsideRcs:0.##} m²");
+            GUILayout.Label($"<b>Hull Envelope:</b> Bow={FormatRcs(p.VesselBowRcs)} m²{bowTag}  |  Stern×{p.VesselSternMult:0.##}  |  Broad={FormatRcs(p.VesselBroadsideRcs)} m²");
 
             string sinkTag = p.LastVesselSinking ? " <color=red><b>[SINKING]</b></color>" : string.Empty;
             string dmgColor = p.LastVesselDamageMult > 1.25f ? "red" : (p.LastVesselDamageMult > 1.02f ? "orange" : "lime");
@@ -471,12 +471,25 @@ namespace DynamicRcsMod.UI
                 {
                     GUILayout.Label($"<b>Aspect:</b> {aspectLabel} {p.LastAzimuthDeg:0.#}°  |  Bank/El={p.LastBankOrElevDeg:0.#}°  |  Band×={p.LastBandFactor:0.##}");
                 }
-                GUILayout.Label($"<b>Final Echo RCS:</b> <color=cyan><b>{p.LastFinalRcs:0.####} m²</b></color>  (vs Vanilla {vanillaRef:0.###} m²: {rangeMult:0.##}× range)");
+                GUILayout.Label($"<b>Final Echo RCS:</b> <color=cyan><b>{FormatRcs(p.LastFinalRcs)} m²</b></color>  (vs Vanilla {FormatRcs(vanillaRef)} m²: {rangeMult:0.##}× range)");
             }
             else
             {
                 GUILayout.Label("<color=grey>Awaiting first radar sweep on this unit...</color>");
             }
+        }
+
+        private static string FormatRcs(float rcs)
+        {
+            if (rcs <= 0f)
+                return "0";
+            if (rcs < 0.001f)
+                return rcs.ToString("0.######");
+            if (rcs < 0.01f)
+                return rcs.ToString("0.####");
+            if (rcs < 10f)
+                return rcs.ToString("0.###");
+            return rcs.ToString("0.##");
         }
 
         private static void DrawConfigToggles()

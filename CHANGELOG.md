@@ -1,5 +1,15 @@
 # Changelog — Sea Power Dynamic RCS (`SP_DynamicRCS`)
 
+## [0.2.2] - 2026-12-06 (External Store & Beast-Mode Recalibration)
+
+### Changed
+- **Eliminated `PylonCavityFloor` Double-Counting (`DynamicRcsManager.RecomputeUnitProfile`)**: Store entries in [store_rcs_profiles.csv](file:///G:/Project/SP_DynamicRCS/data/rcs_tables/store_rcs_profiles.csv) already include their pylon/rail hardware; `PylonCavityFloor` (`0.45×` nose, `0.90×` broadside) now acts as a per-station minimum floor via `Mathf.Max` rather than stacking additively on top of every mounted weapon.
+- **Broadside Fuselage Shadowing for Wing Stores & Empty Pylons (`DynamicRcsManager.RecomputeUnitProfile`)**: Added near-wing/far-wing broadside shadowing weights (`1.00, 0.25, 0.55, 0.20, 0.45, 0.20`) so opposite-wing stores behind the fuselage are not double-counted at 90° beam aspect, with matching pair shadowing (`0.70, 0.40, 0.30`) on residual empty pylon floors.
+- **Updated F-35 Beast Mode Calibration**: F-35C `AntiShipHeavy` (4× JSM + 2× AIM-9X) now evaluates around `~0.61 m²` nose / `~1.06 m²` broadside, and full heavy bomb Beast Mode (4× GBU-31 + 2× AIM-9X) around `~0.98 m²` nose / `~1.76 m²` broadside.
+
+### Fixed
+- **Adaptive 6-Decimal RCS Readout (`DynamicRcsOverlay`)**: Ultra-low-RCS stealth missiles and aircraft (`< 0.001 m²`, such as *Pacific 2027* `AGM-158C-3` at `0.00002 / 0.00004 m²`) now display up to 6 decimal places in the `Ctrl+Shift+F10` overlay instead of rounding down to `0 m²`.
+
 ## [0.2.1] - 2026-12-01 (F10 Telemetry & Quick-Pick Polish)
 
 ### Improved
